@@ -78,7 +78,7 @@ const T=RU?{
  lede:d=>`Отобраны из объявлений AutoScout24 по всей Германии: автомат в приоритете, пробег до ~75 000 км, без аварий. Список обновляется каждый день, последнее обновление: ${d}.`,
  toph:"Десять лучших",allh:n=>`Все проверенные предложения (${n})`,q:"Поиск, например golf",auto:"Только автомат",
  foot:"Нажмите на заголовок колонки, чтобы отсортировать. ✓ — указано в объявлении.",
- open:"Открыть объявление →",auto1:"автомат",man:"механика",owners:"владельцев",mo:"€/мес*",
+ open:"Открыть объявление →",auto1:"автомат",man:"механика",owners:"владельцев:",mo:"/мес*",
  credit:"* 4 000 € первый взнос, 48 мес., ~6,9% годовых",
  cols:["Машина","Год","Пробег","Цена","л.с.","КПП","Топливо","Владельцы","Круиз ACC","Камера","Город","Добавлено"],
  f:[["Адаптивный круиз","acc"],["Камера 360°","cam360"],["Камера","cam"],["Подогрев сидений","seatheat"],["CarPlay","carplay"],["LED","led"],["Удержание полосы","lane"],["Слепые зоны","bsm"],["Сервисная книжка","service"],["Гарантия","warrantyExists"]],
@@ -89,7 +89,7 @@ const T=RU?{
  lede:d=>`Picked from AutoScout24 listings across Germany: automatics first, up to about 75,000 km, no accident damage. The list refreshes every day, last update: ${d}.`,
  toph:"Top ten",allh:n=>`All checked offers (${n})`,q:"Search, e.g. golf",auto:"Automatic only",
  foot:"Click a column to sort. ✓ = listed in the ad.",
- open:"Open the listing →",auto1:"automatic",man:"manual",owners:"owners",mo:"€/mo*",
+ open:"Open the listing →",auto1:"automatic",man:"manual",owners:"owners",mo:"/mo*",
  credit:"* €4,000 down, 48 months, ~6.9% APR",
  cols:["Car","Year","Km","Price","PS","Gearbox","Fuel","Owners","ACC","Camera","City","Added"],
  f:[["Adaptive cruise","acc"],["360° camera","cam360"],["Camera","cam"],["Heated seats","seatheat"],["CarPlay","carplay"],["LED","led"],["Lane assist","lane"],["Blind spot","bsm"],["Service book","service"],["Warranty","warrantyExists"]],
@@ -117,7 +117,7 @@ function card(r,i){
   const nt=T.notes(r);
   return `<article class="card"><span class="n">#${i+1}</span><h3>${esc(r.make)} ${esc(r.model)} ${esc(r.year)}</h3>
   <div class="sub">${esc(r.trim)}<br>${esc(r.city)}${r.stars?` · ${r.stars}★ (${r.nrev})`:""}</div>
-  <div class="kv"><div><b>${eur(r.price)}</b>${eur(r.p48)} ${T.mo}</div><div><b>${km(r.km)}</b>${esc(r.reg||"")}</div><div><b>${r.ps} ${RU?"л.с.":"PS"}</b>${r.auto?T.auto1:T.man}${r.owners?`, ${r.owners} ${T.owners}`:""}</div></div>
+  <div class="kv"><div><b>${eur(r.price)}</b>${eur(r.p48)} ${T.mo}</div><div><b>${km(r.km)}</b>${esc(r.reg||"")}</div><div><b>${r.ps} ${RU?"л.с.":"PS"}</b>${r.auto?T.auto1:T.man}${r.owners?(RU?`, ${T.owners} ${r.owners}`:`, ${r.owners} ${T.owners}`):""}</div></div>
   <div class="tags">${tags}</div>${nt.length?`<p class="con">${esc(nt.join(" · "))}</p>`:""}
   <a class="go" href="${esc(r.url)}" target="_blank" rel="noopener">${T.open}</a></article>`;
 }
