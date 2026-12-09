@@ -78,7 +78,7 @@ html.pdf .newpage{break-before:page}
 <div class="band"><div class="wrap top">
   <div>
     <h1>Десять предложений от дилеров, которые стоит обзвонить: выбраны из 17 380 объявлений</h1>
-    <p class="lede">AutoScout24, вся Германия, проверено 5 декабря 2026. Фильтры: до 15 000 €, пробег до 75 000 км, от 100 л.с., без фургонов и электромобилей, без заявленных аварий. Рейтинг моделей взят из нашего приложения с весами: безопасность 3, надёжность 2,5, динамика 2, расходы, практичность и комфорт 1,5, экономичность 1, полнота данных не ниже 70%. Хорошие машины уходят за несколько дней, поэтому сначала звоните дилеру, потом едьте.</p>
+    <p class="lede">AutoScout24, вся Германия, первый поиск 5 декабря 2026, последняя проверка <span id="lastchk">5 декабря 2026</span>. Фильтры: до 15 000 €, пробег до 75 000 км (для очень сильных предложений допускаем до 16 000 € и 95 000 км), от 100 л.с., без фургонов и электромобилей, без заявленных аварий. Рейтинг моделей взят из нашего приложения с весами: безопасность 3, надёжность 2,5, динамика 2, расходы, практичность и комфорт 1,5, экономичность 1, полнота данных не ниже 70%. Хорошие машины уходят за несколько дней, поэтому сначала звоните дилеру, потом едьте.</p>
     <div class="figs">
       <div class="fg"><b>17 380</b><span>объявлений просмотрено</span></div>
       <div class="fg"><b>12 406</b><span>сопоставлено с рейтингом</span></div>
@@ -222,7 +222,7 @@ function renderTable(){
 }
 document.getElementById("th").addEventListener("click",e=>{const th=e.target.closest("th");if(!th)return;const i=+th.dataset.i;sd=sk===i?-sd:(COLS[i][2]?-1:1);sk=i;renderTable()});
 ["q","onlyClean","onlyAuto","near"].forEach(id=>document.getElementById(id).addEventListener("input",renderTable));
-fetch("offers.json").then(r=>r.json()).then(d=>{rows=d;const last=rows.map(r=>r.checked||"").sort().pop()||"5 Dec 2026";document.getElementById("allh").textContent=`Прочитано предложений: ${rows.length}`;document.getElementById("upd").textContent=`Каталог обновляется после каждой ежедневной проверки. Последняя проверка: ${last}. Проданные или снятые машины остаются в списке с флагом «больше нет на сайте», у новых указана дата добавления.`;renderPicks();renderTable();const ro=new ResizeObserver(draw);ro.observe(s);document.body.dataset.ready="1"}).catch(e=>{document.getElementById("picks").textContent="Не удалось загрузить предложения ("+e.message+")."});
+fetch("offers.json").then(r=>r.json()).then(d=>{rows=d;const last=rows.map(r=>r.checked||"").sort().pop()||"5 Dec 2026";{const e=document.getElementById("lastchk");if(e&&last)e.textContent=new Date(last+"T12:00").toLocaleDateString(document.documentElement.lang||undefined,{day:"numeric",month:"long",year:"numeric"});}document.getElementById("allh").textContent=`Прочитано предложений: ${rows.length}`;document.getElementById("upd").textContent=`Каталог обновляется после каждой ежедневной проверки. Последняя проверка: ${last}. Проданные или снятые машины остаются в списке с флагом «больше нет на сайте», у новых указана дата добавления.`;renderPicks();renderTable();const ro=new ResizeObserver(draw);ro.observe(s);document.body.dataset.ready="1"}).catch(e=>{document.getElementById("picks").textContent="Не удалось загрузить предложения ("+e.message+")."});
 }
 </script>
 </html>

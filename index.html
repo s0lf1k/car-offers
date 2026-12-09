@@ -65,7 +65,7 @@ td.bad{color:var(--warn);white-space:normal;min-width:180px}
 <div class="band"><div class="wrap top">
   <div>
     <h1>Ten dealer offers worth a call, out of 17,380 listings</h1>
-    <p class="lede">AutoScout24, all of Germany, checked 5 Dec 2026. Filters: up to €15,000, up to 75,000 km, at least 100 PS, no vans, no EVs, no declared accident damage. Your app's ratings use your weights (Safety 3, Reliability 2.5, Performance 2, Cost/Practicality/Comfort 1.5, Efficiency 1, coverage at least 70%). Good offers sell within days, so call before you drive.</p>
+    <p class="lede">AutoScout24, all of Germany, first search 5 Dec 2026, last checked <span id="lastchk">5 Dec 2026</span>. Filters: up to €15,000, up to 75,000 km (strong offers may bend this to €16,000 and 95,000 km), at least 100 PS, no vans, no EVs, no declared accident damage. Your app's ratings use your weights (Safety 3, Reliability 2.5, Performance 2, Cost/Practicality/Comfort 1.5, Efficiency 1, coverage at least 70%). Good offers sell within days, so call before you drive.</p>
     <div class="figs">
       <div class="fg"><b>17,380</b><span>listings scanned</span></div>
       <div class="fg"><b>12,406</b><span>matched to an app rating</span></div>
@@ -202,7 +202,7 @@ function renderTable(){
 }
 document.getElementById("th").addEventListener("click",e=>{const th=e.target.closest("th");if(!th)return;const i=+th.dataset.i;sd=sk===i?-sd:(COLS[i][2]?-1:1);sk=i;renderTable()});
 ["q","onlyClean","onlyAuto","near"].forEach(id=>document.getElementById(id).addEventListener("input",renderTable));
-fetch("offers.json").then(r=>r.json()).then(d=>{rows=d;const last=rows.map(r=>r.checked||"").sort().pop()||"5 Dec 2026";document.getElementById("allh").textContent=`${rows.length} offers read in full`;document.getElementById("upd").textContent=`Catalogue refreshed after each daily scan. Last check: ${last}. Offers that sold or were removed stay listed with the flag "no longer online"; new ones show the date they were added.`;renderPicks();renderTable();const ro=new ResizeObserver(draw);ro.observe(s)}).catch(e=>{document.getElementById("picks").textContent="Could not load the offers ("+e.message+")."});
+fetch("offers.json").then(r=>r.json()).then(d=>{rows=d;const last=rows.map(r=>r.checked||"").sort().pop()||"5 Dec 2026";{const e=document.getElementById("lastchk");if(e&&last)e.textContent=new Date(last+"T12:00").toLocaleDateString(document.documentElement.lang||undefined,{day:"numeric",month:"long",year:"numeric"});}document.getElementById("allh").textContent=`${rows.length} offers read in full`;document.getElementById("upd").textContent=`Catalogue refreshed after each daily scan. Last check: ${last}. Offers that sold or were removed stay listed with the flag "no longer online"; new ones show the date they were added.`;renderPicks();renderTable();const ro=new ResizeObserver(draw);ro.observe(s)}).catch(e=>{document.getElementById("picks").textContent="Could not load the offers ("+e.message+")."});
 }
 </script>
 </html>
