@@ -50,7 +50,36 @@ tr.pk td:first-child{box-shadow:inset 3px 0 var(--hot)}
 td.bad{color:var(--warn);white-space:normal;min-width:180px}
 .small{font-size:13px;color:var(--mute)}
 .spec{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:13.5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0}.spec dt{color:var(--mute)}.spec dd{margin:0;font-weight:500}
+.more{font-size:13.5px;border-top:1px solid var(--line);padding-top:6px}.more summary{cursor:pointer;font-weight:600;color:var(--hot)}.more h4{font:600 13.5px Inter,sans-serif;margin:10px 0 2px}.more ul{margin:0;padding-left:18px}.more li{margin:3px 0}
 </style></head><body>
+<script>
+// Known weak spots by model/engine. Matched against "make model motor gen year ps fuel gearbox". [regex, EN, RU]
+window.KB=[
+ [/\b1\.0 TSI\b/i,"1.0 TSI three-cylinder: generally robust. Some owners report slight oil consumption and a rough idle when cold, so check the oil level and listen at cold start.","1.0 TSI (3 цилиндра): в целом надёжный. Бывает небольшой расход масла и неровный холостой ход на холодную — проверить уровень масла и послушать холодный запуск."],
+ [/\b1\.5 e?TSI\b/i,"1.5 TSI/eTSI: early cars had a low-speed 'kangaroo' judder when cold, fixed by a software update. Ask whether the update was done and test drive from cold.","1.5 TSI/eTSI: у ранних машин рывки на малой скорости на холодную, лечится обновлением ПО. Спросить, сделано ли обновление, тест-драйв на холодную."],
+ [/\b1\.4 TSI\b/i,"1.4 TSI (EA211): solid engine. Coolant pump and thermostat housing can leak with age, so check the coolant level and look for pink crust around the engine.","1.4 TSI (EA211): надёжный мотор. С возрастом может течь помпа/корпус термостата — проверить уровень антифриза и следы розового налёта."],
+ [/\b(1\.8|2\.0) TSI\b/i,"1.8/2.0 TSI (EA888): strong and fast. The plastic water pump/thermostat module often leaks after 60–100k km (around €600–900). Check for coolant smell, coolant loss and oil consumption.","1.8/2.0 TSI (EA888): мощный мотор. Пластиковый модуль помпы/термостата часто течёт после 60–100 тыс. км (ремонт ~600–900 €). Проверить запах и уровень антифриза, расход масла."],
+ [/\b1\.2 TFSI\b/i,"1.2 TFSI (2015+, belt-driven EA211): fine for its size. It's a small engine for a car this heavy, so it works hard on the Autobahn.","1.2 TFSI (с 2015, ремень, EA211): нормальный мотор, но маловат для такой машины — на автобане работает на пределе."],
+ [/\b1\.4 TFSI\b(?!.*e-tron)/i,"1.4 TFSI (EA211): solid engine. Check the coolant pump/thermostat for leaks and that the service book is complete.","1.4 TFSI (EA211): надёжный мотор. Проверить помпу/термостат на течь и полноту сервисной книжки."],
+ [/e-tron|Elektro\/Benzin/i,"Plug-in hybrid: ask a dealer of the brand for a high-voltage battery health check, and check both charging cables are included. The 8-year battery warranty may already have expired on older cars. Without regular charging it uses more fuel than a normal petrol.","Плагин-гибрид: попросить у официального дилера проверку состояния тяговой батареи, проверить наличие зарядных кабелей. На старых машинах 8-летняя гарантия на батарею могла закончиться. Без регулярной зарядки расход выше обычного бензина."],
+ [/\b1\.6 (TDI|D)\b/i,"1.6 TDI: economical and durable. The diesel particulate filter needs regular longer drives, so it doesn't suit short city trips only. On 2014–2015 cars, check that the diesel emissions software update was done (EA189 recall).","1.6 TDI: экономичный и живучий. Сажевому фильтру нужны регулярные длинные поездки — не для коротких городских. На машинах 2014–2015 проверить, что сделано обновление ПО по «дизельгейту» (EA189)."],
+ [/\b2\.0 TDI\b/i,"2.0 TDI: durable motorway engine. The AdBlue (SCR) system's sensors and heater can fail, so look for AdBlue warnings on the dashboard. The particulate filter needs longer drives.","2.0 TDI: надёжный мотор для трассы. Система AdBlue (датчики, подогрев) может сбоить — смотреть ошибки AdBlue на приборке. Сажевому фильтру нужны длинные поездки."],
+ [/CRDI/i,"1.6 CRDi: reliable diesel. The particulate filter needs longer drives. Kia's 7-year/150,000 km warranty runs from first registration and only stays valid if every service was done on time, so check the service book.","1.6 CRDi: надёжный дизель, сажевому фильтру нужны длинные поездки. Гарантия Kia 7 лет/150 000 км идёт с первой регистрации и действует только при своевременных ТО — проверить книжку."],
+ [/PureTech/i,"1.2 PureTech: its timing belt runs in oil and wears out. Debris can clog the oil pump and wreck the engine. Ask for proof of a belt change (now due every 100k km / 6 years) and check oil consumption.","1.2 PureTech: ремень ГРМ работает в масле и разрушается, крошка может забить маслоприёмник и убить мотор. Требовать подтверждение замены ремня (интервал сейчас 100 тыс. км / 6 лет), проверить расход масла."],
+ [/EcoBoost|Focus/i,"Ford 1.0/1.5 EcoBoost: there's a history of coolant leaks and a wet timing belt on the 1.0. Check the coolant level and ask about belt and coolant-hose work.","Ford 1.0/1.5 EcoBoost: были проблемы с утечками антифриза и ремнём в масле (1.0). Проверить уровень антифриза, спросить про работы по ремню и патрубкам."],
+ [/\b11[68]i|\b12[05]i/i,"BMW 1 Series: rear-wheel drive, which needs good winter tyres. Run-flat tyres ride harshly. Pre-2015 118i/120i with the 1.6 N13 engine had timing-chain problems, so listen for a rattle at cold start. The 8-speed automatic is excellent.","BMW 1 серии: задний привод — нужны хорошие зимние шины, ранфлеты жёсткие. 118i/120i до 2015 с мотором N13 1.6 — проблемы с цепью ГРМ, слушать треск на холодном пуске. 8-ступ. автомат отличный."],
+ [/Jaguar/i,"Jaguar XE diesel: the Ingenium diesel has known issues (oil dilution, timing chain). Parts and repairs are expensive and the resale value drops fast.","Jaguar XE дизель: у дизеля Ingenium известны проблемы (разжижение масла, цепь ГРМ), дорогие запчасти и быстрая потеря стоимости."],
+ [/Mercedes/i,"Mercedes C-Class: comfortable, but repairs are pricey. Check the service history closely, suspension wear and any 9G-Tronic gearbox warnings.","Mercedes C-класс: комфортный, но дорог в ремонте. Внимательно проверить сервисную историю, подвеску и ошибки КПП 9G-Tronic."],
+ [/Insignia/i,"Opel Insignia B 2.0 diesel: big and comfortable, with an 8-speed automatic. Check the AdBlue system and the particulate filter. Resale value is lower than for VW-group cars.","Opel Insignia B 2.0 дизель: большая и комфортная, 8-ступ. автомат. Проверить AdBlue и сажевый фильтр. Перепродаётся дешевле машин VW."],
+ [/Qashqai/i,"Nissan Qashqai: check the automatic (CVT or DCT) for judder and whining, and the infotainment.","Nissan Qashqai: проверить автомат (вариатор или робот) на рывки и гул, мультимедиа."],
+ [/Golf.*VIII|Octavia.*(2021|2022|2023|2024)|Leon.*202[1-4]/i,"Golf 8 generation: the infotainment and touch controls were buggy early on. Ask for the latest software update and test every screen function.","Поколение Golf 8: мультимедиа и сенсорные кнопки глючили у ранних машин — попросить последнее обновление ПО и проверить все функции экрана."]
+];
+window.KB_GEAR=[
+ [/\b(1\.0|1\.2|1\.4|1\.5) (e?TSI|TFSI)\b/i,"Automatic is likely the 7-speed dry DSG (DQ200). It's fine when looked after, but check for jerky starts and clunks at low speed, and ask whether the mechatronic unit or clutch was ever replaced.","Автомат, скорее всего, 7-ступ. «сухой» DSG (DQ200): при уходе нормальный, но проверить рывки при трогании и стуки на малой скорости, спросить про замену мехатроника/сцепления."],
+ [/\b(1\.8|2\.0) (TSI|TDI)|1\.6 TDI|e-tron/i,"Automatic is a wet-clutch DSG. Its oil and filter should be changed every 60,000 km, so check this in the service book.","Автомат — «мокрый» DSG: масло и фильтр меняются каждые 60 000 км, проверить отметку в сервисной книжке."],
+ [/Kia|Hyundai/i,"7-speed dual-clutch automatic (DCT): mostly reliable. A slight judder when pulling away slowly is typical. Check it in stop-and-go traffic on the test drive.","7-ступ. робот DCT: в целом надёжный, при медленном трогании бывает лёгкая вибрация — проверить в пробке на тест-драйве."]
+];
+</script>
 <div class="band"><div class="wrap">
   <h1 id="h1"></h1>
   <p class="lede" id="lede"></p>
@@ -121,6 +150,37 @@ const D=RU?{fuel:{Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"
  "SUV/Geländewagen/Pickup":"SUV",Kleinwagen:"small car","Coupé":"coupé",Cabrio:"convertible"},seat:{Stoff:"cloth",Vollleder:"leather","Teilleder":"part leather",Alcantara:"Alcantara",Velours:"velour",Sonstige:"other"},
  k:["First registered","Mileage","Power","Gearbox","Fuel","Body","Owners","Accident-free","Inspection until","Seats"],yes:"yes"};
 const specs=r=>[[r.reg],[km(r.km)],[r.ps?`${r.ps} ${RU?"л.с.":"PS"}`:""],[r.auto?T.auto1:T.man],[D.fuel[r.fuel]||r.fuel],[D.body[r.body]||r.body],[r.owners],[r.accidentFree?D.yes:""],[r.hu],[D.seat[r.upholstery]||r.upholstery]].map((v,i)=>[D.k[i],v[0]]).filter(x=>x[1]!=null&&x[1]!=="");
+function more(r,i,n){
+  const key=[r.make,r.model,r.motor||"",r.appGen||"",r.year,r.fuel,r.gearbox].join(" ");
+  const L=RU?2:1, age=Math.max(1,2026-(r.year||2026)), kpy=Math.round((r.km||0)/age/1000);
+  const pc=r.median?Math.round(100*r.price/r.median):null;
+  const why=[], warn=[];
+  if(RU){
+    why.push(`Место #${i+1} из ${n} проверенных предложений по общей оценке: надёжность и безопасность модели, оснащение, состояние, продавец и цена.`);
+    if(pc&&pc<100)why.push(`Цена на ${100-pc}% ниже рыночной (средняя ~${eur(r.median)}).`);else if(pc)why.push(`Цена около рыночной (~${eur(r.median)}).`);
+    if(kpy&&kpy<12)why.push(`Небольшой пробег для возраста (~${kpy} тыс. км в год).`);
+    if(r.acc||r.cam360)why.push(`Оснащение: ${[r.acc&&"адаптивный круиз",r.cam360?"камера 360°":r.cam&&"камера"].filter(Boolean).join(", ")}.`);
+    if((r.owners||9)<=2||r.service)why.push([(r.owners||9)<=2&&`владельцев: ${r.owners}`,r.service&&"сервисная книжка",r.accidentFree&&"без аварий"].filter(Boolean).join(", ").replace(/^./,c=>c.toUpperCase())+".");
+    if(r.stars>=4.5&&(r.nrev||0)>=30)why.push(`Продавец с хорошей репутацией: ${r.stars}★, ${r.nrev} отзывов.`);
+    if(r.warrantyExists||r.garantieText)why.push("Есть гарантия от продавца.");
+  }else{
+    why.push(`Ranked #${i+1} of ${n} checked offers on a combined score: model reliability and safety, equipment, condition, seller and price.`);
+    if(pc&&pc<100)why.push(`Priced ${100-pc}% under the market (typical ~${eur(r.median)}).`);else if(pc)why.push(`Priced around market (~${eur(r.median)}).`);
+    if(kpy&&kpy<12)why.push(`Low mileage for its age (~${kpy}k km a year).`);
+    if(r.acc||r.cam360)why.push(`Equipment: ${[r.acc&&"adaptive cruise control",r.cam360?"360° camera":r.cam&&"camera"].filter(Boolean).join(", ")}.`);
+    if((r.owners||9)<=2||r.service)why.push([(r.owners||9)<=2&&`${r.owners} owner${r.owners>1?"s":""}`,r.service&&"service book",r.accidentFree&&"accident-free"].filter(Boolean).join(", ").replace(/^./,c=>c.toUpperCase())+".");
+    if(r.stars>=4.5&&(r.nrev||0)>=30)why.push(`Well-reviewed seller: ${r.stars}★ from ${r.nrev} reviews.`);
+    if(r.warrantyExists||r.garantieText)why.push("Comes with a seller warranty.");
+  }
+  (window.KB||[]).forEach(k=>{if(k[0].test(key))warn.push(k[L])});
+  if(r.auto)for(const k of (window.KB_GEAR||[])){if(k[0].test(key)){warn.push(k[L]);break}}
+  if(r.median&&r.price<0.85*r.median)warn.push(RU?"Цена заметно ниже рынка — спросить у продавца, почему.":"Price is well under market, so ask the seller why.");
+  if((r.nrev||0)<10)warn.push(RU?"У продавца мало отзывов — проверить фирму (Impressum, адрес, телефон) и не платить задаток до осмотра.":"The seller has few reviews, so check the company (Impressum, address, landline) and pay no deposit before seeing the car.");
+  if((r.km||0)>75000)warn.push(RU?"Пробег выше обычного: проверить, что плановые работы по пробегу сделаны.":"Higher mileage: check that the mileage-based services were done.");
+  warn.push(RU?"Перед покупкой: попросить VIN и историю обслуживания, тест-драйв на холодную, независимая проверка (TÜV/DEKRA/ADAC).":"Before buying: ask for the VIN and service records, test drive from cold, and get an independent check (TÜV/DEKRA/ADAC).");
+  const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join("");
+  return `<details class="more"><summary>${RU?"Почему здесь и на что обратить внимание":"Why it's here and what to watch"}</summary><h4>${RU?"Почему в списке":"Why it's in the list"}</h4><ul>${li(why)}</ul><h4>${RU?"Возможные проблемы и проверки":"Possible problems and checks"}</h4><ul>${li(warn)}</ul></details>`;
+}
 function card(r,i){
   const tags=T.f.filter(([n,k])=>k==="cam"?r.cam&&!r.cam360:k==="warrantyExists"?(r.warrantyExists||r.garantieText):r[k]).map(([n])=>`<span class="tag y">${n}</span>`).join("");
   const nt=T.notes(r);
@@ -129,6 +189,7 @@ function card(r,i){
   <div class="kv"><div><b>${eur(r.price)}</b>${eur(r.p48)} ${T.mo}</div></div>
   <dl class="spec">${specs(r).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
   <div class="tags">${tags}</div>${T.good(r)?`<p class="why" style="color:var(--ok)">${esc(T.good(r))}</p>`:""}${nt.length?`<p class="con">${esc(nt.join(" · "))}</p>`:""}
+  ${more(r,i,rows.filter(live).length)}
   <a class="go" href="${esc(r.url)}" target="_blank" rel="noopener">${T.open}</a></article>`;
 }
 const COLS=[r=>r.make+" "+r.model,r=>r.year,r=>r.km,r=>r.price,r=>r.ps,r=>r.auto?T.auto1:T.man,r=>T.fuel[r.fuel]||r.fuel,r=>r.owners,r=>r.acc?"✓":"",r=>r.cam360?"360°":r.cam?"✓":"",r=>r.city,r=>r.added||""];
