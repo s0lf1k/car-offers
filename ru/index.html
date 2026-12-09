@@ -1,0 +1,228 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<title>Подборка автомобилей</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a buyer's shortlist in Russian, to share and print
+   IDEA a dealer's window sheet: each car on a card with its figures and why it made the cut
+   PICTURE price vs app score scatter, picks lit in pink
+   COLOUR ice ground, ink, hot pink; night ink
+   TYPE Inter (has Cyrillic) throughout
+   LAYOUT finding + chart on top, picks grid, notes, table; print = A4 compact */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0c3242);--ink:light-dark(#06222e,#e6f4f9);--mute:light-dark(#3d5f6c,#9fc0cc);--line:light-dark(#b9d9e4,#1d4a5c);--hot:#ff2e7e;--dot:light-dark(#7fa9b8,#4f8396);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,44px);max-width:24ch}
+h2{font-size:24px;margin-bottom:6px}
+a{color:inherit}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:stretch}}
+.lede{color:var(--mute);margin:14px 0 18px;max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:10px}
+.fg{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.fg b{display:block;font:700 24px/1.1 Inter,sans-serif;white-space:nowrap}
+.fg span{font-size:13px;color:var(--mute)}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column}
+.chart h3{font-size:17px;font-weight:600}
+.chart p{font-size:13px;color:var(--mute);margin:2px 0 6px}
+.fig{position:relative;min-height:330px;flex:1}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.picks{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;break-inside:avoid}
+.card .n{font-weight:700;font-size:15px;color:var(--hot)}
+.card h3{font-size:20px}
+.card .sub{font-size:14px;color:var(--mute)}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mute)}
+.kv b{display:block;font-weight:700;font-size:17px;color:var(--ink);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:12.5px;border:1px solid var(--hot);border-radius:99px;padding:1px 8px}
+.why{font-size:14.5px;margin:0}
+.con{font-size:13.5px;color:var(--warn);margin:0}
+.card a.go{margin-top:auto;font-weight:600;text-decoration:none;border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}
+.notes{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.notes div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14.5px;break-inside:avoid}
+.notes h3{font-size:17px;margin-bottom:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
+.ctl label{display:flex;gap:6px;align-items:center;font-size:14px}
+.ctl input[type=search]{font:16px Inter,sans-serif;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:min(100%,280px)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{cursor:pointer;background:var(--panel);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.pk td:first-child{box-shadow:inset 3px 0 var(--hot)}
+td.bad{color:var(--warn);white-space:normal;min-width:180px}
+.small{font-size:13px;color:var(--mute)}
+.pdfonly{display:none}
+html.pdf{color-scheme:light}
+html.pdf body{background:#fff;font-size:12px}
+html.pdf .band{padding:14px 18px}
+html.pdf .ctl{display:none}
+html.pdf .pdfonly{display:block}
+html.pdf .top{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+html.pdf .picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.pdf .notes{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.pdf .fig{min-height:300px}
+html.pdf table{font-size:9.5px}
+html.pdf th,html.pdf td{padding:3px 4px}
+html.pdf .scroll{overflow:visible}
+html.pdf .newpage{break-before:page}
+</style>
+
+<div class="band"><div class="wrap top">
+  <div>
+    <h1>Десять предложений от дилеров, которые стоит обзвонить: выбраны из 17 380 объявлений</h1>
+    <p class="lede">AutoScout24, вся Германия, проверено 5 декабря 2026. Фильтры: до 15 000 €, пробег до 75 000 км, от 100 л.с., без фургонов и электромобилей, без заявленных аварий. Рейтинг моделей взят из нашего приложения с весами: безопасность 3, надёжность 2,5, динамика 2, расходы, практичность и комфорт 1,5, экономичность 1, полнота данных не ниже 70%. Хорошие машины уходят за несколько дней, поэтому сначала звоните дилеру, потом едьте.</p>
+    <div class="figs">
+      <div class="fg"><b>17 380</b><span>объявлений просмотрено</span></div>
+      <div class="fg"><b>12 406</b><span>сопоставлено с рейтингом</span></div>
+      <div class="fg"><b>114</b><span>прочитано полностью</span></div>
+      <div class="fg"><b>10</b><span>выбрано</span></div>
+    </div>
+  </div>
+  <div class="chart">
+    <h3>Выбранные машины сочетают высокий рейтинг и честную цену</h3>
+    <p>Каждая точка — одно предложение, прочитанное полностью. Розовые точки — десять выбранных.</p>
+    <div class="fig" id="sc"></div>
+  </div>
+</div></div>
+
+<div class="band newpage" style="padding-top:0"><div class="wrap">
+  <h2>Десять выбранных машин</h2>
+  <p class="small">Ежемесячный платёж: первый взнос 4 000 €, обычный кредит примерно под 6,9% годовых, без большого остаточного платежа в конце. Примеры финансирования от дилеров на сайте часто включают остаточный платёж (Schlussrate), поэтому выглядят дешевле, чем есть на самом деле.</p>
+  <div class="picks" id="picks"></div>
+</div></div>
+
+<div class="band newpage" style="padding-top:0"><div class="wrap">
+  <h2>Более дешёвые предложения, прошедшие проверку на мошенничество</h2>
+  <p class="small">Эти машины стоят 75–80% от рыночной медианы, поэтому сначала я их отложил. 5 декабря я проверил каждую заново: объявление на месте и цена та же, у дилера в выходных данных есть регистрация фирмы и налоговый номер, есть настоящие отзывы, а в условиях нет пункта «только для торговцев или на экспорт». Для каждой нашлась понятная причина более низкой цены.</p>
+  <div class="picks" id="picks2"></div>
+  <p class="small" style="margin-top:14px">Отсеяны после проверки: Qashqai 2020 от Autohaus Sieber и две машины от Autohaus Tabor продаются только торговцам или на экспорт (частным лицам не продают, без гарантии). Golf универсал 2024 от Autohaus Marien на 28% дешевле рынка, выставлен два дня назад и имеет всего 9 отзывов: рассматривать его стоит только после звонка на стационарный номер из выходных данных дилера. Q3 2018 продаёт фирма проката, которая даёт только мобильный номер. Insignia 2019 продаёт посредник, у неё было 3 владельца и низкая оценка надёжности в приложении.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Изменения в десятке</h2>
+  <p class="small">Ежедневная проверка поддерживает десятку в актуальном виде. Машина из первоначальной подборки выбывает, если её объявление сняли с сайта. Новое предложение входит в десятку, если проходит проверку на подозрительные признаки и оценивается выше самой слабой машины в десятке (оценка та же, что при первоначальном выборе). Карточки с пометкой НОВОЕ добавлены автоматически, поэтому сначала позвоните дилеру. Предложения, которые нарушают одно из правил (пробег до 95 000 км или дальше 350 км), должны набрать минимум на 2 балла больше.</p>
+  <div id="picks3"></div>
+</div></div>
+
+<div class="band newpage" style="padding-top:0"><div class="wrap notes">
+  <div><h3>Как выбирали</h3>Каждое объявление сопоставлено с рейтингом модели из приложения. 114 лучших прочитаны полностью. Отброшены машины дешевле 80% медианной рыночной цены AutoScout24 (типичный признак мошенничества или «приманки»), частные продавцы и машины с отремонтированными повреждениями. Дальше учитывались рейтинг, класс (компактные в приоритете), автомат, адаптивный круиз (ACC) и камеры, сервисная книжка, число владельцев, гарантия, отзывы о дилере, цена относительно рынка и расстояние от Фрайзинга. От каждой модели взята одна машина.</div>
+  <div><h3>Страховка</h3>Для нового водителя ориентир — примерно 1 000–2 000 € в год за ОСАГО плюс полное каско, а для машины в кредит каско обычно обязательно. Точная сумма зависит от страхового класса модели (Typklasse). Для выбранных машин в таблице указан код HSN/TSN, если дилер его дал. Введите его на сайте сравнения (Check24, Verivox), чтобы получить реальную цену до покупки.</div>
+  <div><h3>Перед покупкой</h3>Попросите сервисную книжку и протокол последнего техосмотра (HU), уточните, входят ли в цену регистрация и свежий сервис. Спросите, остаётся ли при дилерском кредите паспорт машины (ZB II) у банка. При обычном банковском кредите он остаётся у вас, а это важно, если вы переедете в Швейцарию.</div>
+  <div><h3>Что не вошло</h3>mobile.de открывается в браузере, но его проверяли только выборочно: правила сайта запрещают массовый сбор данных, а большинство дилеров размещаются на обоих сайтах. У Opel было больше 4 000 объявлений, а один поиск отдаёт не больше 4 000, поэтому около 3 000 Opel не прочитаны. Лучшая модель Opel в рейтинге примерно на 350-м месте, так что вряд ли что-то упущено.</div>
+</div></div>
+
+<div class="band newpage" style="padding-top:0"><div class="wrap">
+  <h2 id="allh">Все прочитанные предложения</h2>
+  <p class="small" id="upd"></p>
+  <p class="small pdfonly">В PDF показаны предложения без «красных флагов», отсортированные по рейтингу. Полная интерактивная таблица со всеми колонками есть в веб-версии.</p>
+  <div class="ctl">
+    <input type="search" id="q" placeholder="Поиск, например golf, kamera, Freising">
+    <label><input type="checkbox" id="onlyClean" checked> Скрыть подозрительные</label>
+    <label><input type="checkbox" id="onlyAuto"> Только автомат</label>
+    <label><input type="checkbox" id="near"> До 350 км</label>
+  </div>
+  <div class="scroll"><table id="t"><thead><tr id="th"></tr></thead><tbody></tbody></table></div>
+  <p class="small">Нажмите на заголовок колонки, чтобы отсортировать. «Рейтинг» — оценка приложения для этой модели. «Медиана» — медианная цена похожих машин на AutoScout24. ✓ — указано дилером, — не указано (может всё равно быть).</p>
+</div></div>
+
+<script>
+{
+const PDF=location.hash==="#pdf";
+if(PDF)document.documentElement.classList.add("pdf");
+const PICKS=[
+ {id:"66ae06c9",why:"Самая свежая машина со всем, что вы просили: адаптивный круиз до 210 км/ч, камера заднего вида, датчики спереди и сзади, полный LED, подогрев сидений, автомат DSG. Расширенная гарантия Skoda до 2026 года, цена на 2 900 € ниже рыночной медианы. У дилера 247 отзывов, 4,5 звезды.",con:"Пробег 74 011 км близок к вашему лимиту. Трёхцилиндровый мотор 110 л.с. нормален для автобана, но не быстрый."},
+ {id:"1d7889e7",why:"Стоит прямо во Фрайзинге, посмотреть можно сегодня. Автомат, адаптивный круиз и контроль слепых зон, 2 владельца, сервисная книжка, гарантия, техосмотр до 11/2028.",con:"Это более высокий Golf Sportsvan (дизель 1.6 TDI), а не хэтчбек, и рейтинг приложения дан для Golf VII. У дилера нет отзывов на AutoScout24."},
+ {id:"aff0a8e1",why:"Заводская 7-летняя гарантия Kia должна действовать примерно до 11/2028, если дилер подтвердит сервисную книжку. Бензиновый универсал 160 л.с., 7-ступенчатый автомат, камера заднего вида, подогрев сидений и руля, CarPlay, удержание в полосе. 1 владелец, обслуживался у Kia.",con:"Оценка безопасности Ceed в приложении низкая (36). Нет адаптивного круиза. 320 км, у дилера нет отзывов."},
+ {id:"bde16917",why:"Самое дешёвое из сильных предложений, в 49 км, в Нойфарне. Автомат, адаптивный круиз, камера заднего вида, подогрев сидений, аудиосистема JBL, гарантия Kia примерно до 2026. У дилера 133 отзыва, 4,5 звезды.",con:"Дизель. Оценка безопасности в приложении низкая (32), комфорт средний."},
+ {id:"74b3417b",why:"Лучшая машина для автобана из десяти: универсал FR, 180 л.с., DSG, в 21 км, в Пфаффенхофене. 1 владелец, сервисная книжка, камера, CarPlay, LED, частично кожаный салон. У дилера 260 отзывов, 4,5 звезды.",con:"Пробег 72 800 км. Приложение низко оценивает комфорт и экономичность."},
+ {id:"4bab7d14",why:"Единственная машина в подборке с камерой 360°, плюс адаптивный круиз, датчики спереди и сзади, подогрев сидений. Autohero даёт гарантию на 1 год, 21 день на возврат денег и доставку до дома.",con:"Оценка надёжности в приложении низкая (37). Машина в Кёльне: спросите у Autohero стоимость доставки, она должна уложиться в лимит 15 000 €."},
+ {id:"eb12219f",why:"Самый свежий Golf в списке (03/2022): адаптивный круиз со stop&go, камера, автопарковка Park Assist, LED, цифровая приборная панель, DSG. 1 владелец, сервисная книжка VW, гарантия.",con:"Цена на 22% ниже рыночной медианы. Перепроверено 5 декабря: дилер с историей (149 отзывов, налоговая регистрация, партнёр VW Bank по кредитам), пункта «только для торговцев» нет. Всё равно спросите, почему так дёшево, прежде чем ехать. Дизель, 259 км."},
+ {id:"ae86b40f",why:"Самый высокий рейтинг приложения среди выбранных (61,2, безопасность 74). Комплектация S line, автомат S tronic, частично кожаный салон, биксенон, подогрев сидений. 1 владелец, сервисная книжка, у дилера 5 звёзд.",con:"Адаптивного круиза и камеры нет. Цена чуть выше рыночной медианы. 285 км, в Хемнице."},
+ {id:"55fdbcd3",why:"BMW 1-й серии, который вы называли: 118i на автомате, пробег 49 400 км, 2 владельца. Задний привод хорошо ощущается на скорости. У дилера 24 отзыва, 5 звёзд.",con:"Базовая комплектация Advantage: нет камеры и адаптивного круиза, только задние датчики. 310 км, в Майнце."},
+ {id:"2d3f1c9c",why:"Свежая машина с малым пробегом: 12/2020, 40 000 км, 1 владелец, сервисная книжка, последний сервис 01/2025. Автомат, камера, датчики спереди и сзади, автопарковка, CarPlay, LED, подогрев сидений, 8 шин в комплекте.",con:"Дизель, рейтинг приложения 49. Нет адаптивного круиза. 196 км, в Штутгарте."}
+];
+const PICKS2=[
+ {id:"2779014c",why:"Официальный дилер Peugeot, в цену входит 5-летняя гарантия на подержанный автомобиль. Почти новая машина (2024, 44 565 км) с самым полным оснащением из всех: адаптивный круиз, камера 360°, датчики спереди и сзади, контроль слепых зон, удержание в полосе, CarPlay, LED, частично кожаный салон, подогрев сидений. Выставлена с июля, отсюда и сниженная цена.",con:"Механическая коробка, трёхцилиндровый мотор 130 л.с., Peugeot хуже перепродаётся. Рейтинг 51. 237 км, в Плауэне."},
+ {id:"b36a77f0",why:"C-класс универсал, 184 л.с., автомат, адаптивный круиз, контроль слепых зон, удержание в полосе, LED, подогрев сидений. Первый год у Sixt, потом одна частная владелица, сервисная книжка, техосмотр до 03/2028. Та же машина по той же цене есть на mobile.de, это хороший признак, что она настоящая.",con:"Частный покупатель доплачивает 499 € за гарантию на 12 месяцев (итого 14 799 €). Связь только по телефону или WhatsApp. Пробег 73 000 км, 290 км, во Франкфурте."},
+ {id:"5da69029",why:"Самая свежая машина из всех: 07/2023, 1 владелец, полная сервисная книжка, DSG, адаптивный круиз, камера, панорамная крыша, LED. Большой для такого возраста пробег (73 200 км за 2,5 года, типичная служебная машина) объясняет более низкую цену.",con:"423 км, под Брауншвейгом, нужна доставка. Дизель. Дилер даёт мобильный номер, у него 16 отзывов."},
+ {id:"f22431a3",why:"Крупная дилерская группа в Карлсруэ, новый техосмотр и свежий сервис. 2021, 38 500 км, мягкий гибрид 159 л.с., камера, контроль слепых зон, удержание в полосе, CarPlay, LED, подогрев сидений.",con:"Механическая коробка. Нет адаптивного круиза. Рейтинг i30 в приложении около 52."}
+];
+const RES={High:"высокая",Medium:"средняя",Low:"низкая"};
+const SIZE={Compact:"компакт",["Mid-size"]:"средний",Large:"большой",Small:"малый",Other:"другое"};
+const FUEL={Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"гибрид","Elektro/Diesel":"гибрид"};
+const eur=v=>v==null?"":Math.round(v).toLocaleString("ru-RU")+" €";
+const km=v=>v==null?"":Math.round(v).toLocaleString("ru-RU")+" км";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const FL=f=>f.replace(/price (\d+)% of market median: too good to be true/,"цена $1% от медианы: подозрительно дёшево").replace("private seller","частный продавец").replace("not accident-free","не безаварийная").replace("repaired damage","ремонт после повреждений").replace("poor dealer rating","плохие отзывы о дилере").replace("4+ owners","4+ владельца").replace("no longer online","больше нет на сайте");
+let rows=[];
+function autoWhy(r){const pc=r.median?Math.round(100*r.price/r.median):null;const f=[["адаптивный круиз",r.acc],["камера 360°",r.cam360],["камера заднего вида",r.cam&&!r.cam360],["подогрев сидений",r.seatheat],["CarPlay",r.carplay],["LED/ксенон",r.led],["удержание в полосе",r.lane],["контроль слепых зон",r.bsm]].filter(x=>x[1]).map(x=>x[0]);
+ return `НОВОЕ, добавлено ${r.added}. ${r.auto?"Автомат":"Механика"}, ${r.ps} л.с., ${km(r.km)}${r.owners?`, владельцев: ${r.owners}`:""}${r.service?", сервисная книжка":""}${(r.warrantyExists||r.garantieText)?", гарантия":""}.${pc?` Цена ${pc}% от рыночной медианы.`:""}${f.length?` Есть: ${f.join(", ")}.`:""}`}
+function autoCon(r){const c=[];if((r.km||0)>75000)c.push("пробег больше 75 000 км (правило смягчено, потому что предложение сильное)");if((r.dist||0)>350)c.push("дальше 350 км от Фрайзинга, самовывоз или доставка должны уложиться в 15 000 €");if(!r.auto)c.push("механическая коробка");if(!r.acc)c.push("адаптивный круиз не указан");if(r.fuel==="Diesel")c.push("дизель");if(r.median&&r.price<0.85*r.median)c.push("заметно дешевле рынка, спросите почему");if((r.nrev||0)<10)c.push("у дилера мало отзывов");return c.length?c[0].charAt(0).toUpperCase()+c.join("; ").slice(1)+".":""}
+let TOP=[],DROPPED=[];
+function computeTop(){
+  const R=id=>rows.find(x=>x.id.includes(id));
+  const base=PICKS.filter(p=>{const r=R(p.id);return r&&r.online!==false});
+  const minFs=Math.min(...base.map(p=>R(p.id).fs||0));
+  const known=new Set([...PICKS,...PICKS2].map(p=>p.id));
+  const fresh=rows.filter(r=>r.added&&r.online!==false&&!(r.flags||[]).length&&(r.fs||0)>minFs+((r.bend||[]).length?2:0)&&![...known].some(k=>r.id.includes(k))).map(r=>({id:r.id,why:autoWhy(r),con:autoCon(r)}));
+  const vetted=PICKS2.filter(p=>{const r=R(p.id);return r&&r.online!==false&&(r.fs||0)>minFs});
+  const all=[...base,...vetted,...fresh].sort((a,b)=>(R(b.id).fs||0)-(R(a.id).fs||0));
+  TOP=all.slice(0,10);
+  DROPPED=PICKS.filter(p=>!TOP.includes(p)).map(p=>{const r=R(p.id);return `${r.make} ${r.model} ${r.year} (${r.online===false?"объявление снято с сайта":"вытеснена более сильным предложением"})`});
+}
+const isPick=r=>TOP.some(p=>r.id.includes(p.id));
+function renderPicks(){
+  computeTop();
+  document.getElementById("picks").innerHTML=cards(TOP,"№");
+  document.getElementById("picks3").innerHTML=DROPPED.length?`<p class="small">Выбыли: ${esc(DROPPED.join("; "))}</p>`:"<p class='small'>Пока изменений нет.</p>";
+  document.getElementById("picks2").innerHTML=cards(PICKS2.filter(p=>!TOP.includes(p)),"Также №");
+}
+function cards(L,pre){
+  return L.map((p,i)=>{const r=rows.find(x=>x.id.includes(p.id));if(!r)return"";
+   const feat=[["Адаптивный круиз",r.acc],["Камера 360°",r.cam360],["Камера",r.cam&&!r.cam360],["Подогрев сидений",r.seatheat],["CarPlay",r.carplay],["LED/ксенон",r.led],["Удержание в полосе",r.lane],["Слепые зоны",r.bsm],["Сервисная книжка",r.service],["Гарантия",r.warrantyExists||r.garantieText]].filter(f=>f[1]).map(f=>`<span class="tag">${f[0]}</span>`).join("");
+   const med=r.median?` · медиана ${eur(r.median)}`:"";
+   return `<article class="card"><span class="n">${pre}${i+1}</span><h3>${esc(r.make)} ${esc(r.model)} ${esc(r.year)}</h3>
+   <div class="sub">${esc(r.trim)}<br>${esc(r.seller)}${r.stars?` · ${r.stars}★ (${r.nrev})`:""} · ${esc(r.city)}, ${r.dist} км от Фрайзинга</div>
+   <div class="kv"><div><b>${eur(r.price)}</b>цена${med}</div><div><b>${km(r.km)}</b>рег. ${esc(r.reg)}</div><div><b>${r.ps} л.с.</b>${r.auto?"автомат":"механика"}</div>
+   <div><b>${r.app}</b>рейтинг</div><div><b>${eur(r.p48)}</b>/мес, 48 мес</div><div><b>${esc(RES[r.resale]||r.resale)}</b>продаваемость через 5 лет</div></div>
+   <div class="tags">${feat}</div><p class="why">${esc(p.why)}</p>${p.con?`<p class="con">${esc(p.con)}</p>`:""}
+   <a class="go" href="${esc(r.url)}">${PDF?esc(r.url):"Открыть объявление на AutoScout24 →"}</a></article>`}).join("");
+}
+const s=document.getElementById("sc");
+function draw(){
+  const W=s.clientWidth,H=s.clientHeight,m={l:46,r:14,t:10,b:40};
+  const ys=rows.map(r=>r.app),x0=8000,x1=15000,y0=Math.floor(Math.min(...ys)/5)*5,y1=Math.ceil(Math.max(...ys)/5)*5;
+  const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  let g="";
+  for(let v=x0;v<=x1;v+=(W<520?2000:1000)){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)"/><text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle">${v/1000} тыс.</text>`}
+  for(let v=y0;v<=y1;v+=5){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`}
+  g+=`<text x="${W-m.r}" y="${H-6}" text-anchor="end">цена (€)</text><text x="${m.l}" y="${m.t+12}" dx="6">рейтинг</text>`;
+  g+=rows.filter(r=>!isPick(r)&&r.price>=x0).map(r=>`<circle cx="${X(r.price)}" cy="${Y(r.app)}" r="4" fill="var(--dot)" opacity=".7"><title>${esc(r.make+" "+r.model+" "+r.year+" · "+eur(r.price))}</title></circle>`).join("");
+  g+=rows.filter(isPick).map(r=>{const n=TOP.findIndex(p=>r.id.includes(p.id))+1;return `<circle cx="${X(r.price)}" cy="${Y(r.app)}" r="7" fill="var(--hot)"/><text x="${X(r.price)+9}" y="${Y(r.app)-6}" style="fill:var(--ink)">${n}</text>`}).join("");
+  s.innerHTML=`<svg>${g}</svg>`;
+}
+const ALL=[["№",r=>isPick(r)?"★":"",0],["Машина",r=>r.make+" "+r.model,0],["Комплектация",r=>r.trim,0],["Год",r=>r.year,1],["Пробег",r=>r.km,1],["Цена",r=>r.price,1],["Медиана",r=>r.median,1],["л.с.",r=>r.ps,1],["КПП",r=>r.auto?"автомат":"механика",0],["Топливо",r=>FUEL[r.fuel]||r.fuel,0],["Класс",r=>SIZE[r.size]||r.size,0],["Рейтинг",r=>r.app,1],["Км до",r=>r.dist,1],["Продавец",r=>r.seller,0],["★",r=>r.stars,1],["Отзывы",r=>r.nrev,1],["Владельцы",r=>r.owners,1],["Сервис",r=>r.service?"✓":"—",0],["Гарантия",r=>(r.warrantyExists||r.garantieText)?"✓":"—",0],["ACC",r=>r.acc?"✓":"—",0],["Камера",r=>r.cam360?"360":r.cam?"✓":"—",0],["Подогрев",r=>r.seatheat?"✓":"—",0],["Салон",r=>r.upholstery||"",0],["CarPlay",r=>r.carplay?"✓":"—",0],["LED",r=>r.led?"✓":"—",0],["Полоса",r=>r.lane?"✓":"—",0],["Слеп. зоны",r=>r.bsm?"✓":"—",0],["ТО до",r=>r.hu||"",0],["€/мес 48",r=>r.p48,1],["€/мес 60",r=>r.p60,1],["Продаваемость",r=>RES[r.resale]||r.resale,0],["HSN/TSN",r=>r.hsnTsn||"",0],["Добавлено",r=>r.added||"",0],["Флаги",r=>(r.flags||[]).map(FL).join("; "),0]];
+const PDFCOLS=["Добавлено","№","Машина","Год","Пробег","Цена","л.с.","КПП","Рейтинг","Км до","Продавец","★","Владельцы","Сервис","ACC","Камера","€/мес 48"];
+const COLS=PDF?ALL.filter(c=>PDFCOLS.includes(c[0])):ALL;
+let sk=COLS.findIndex(c=>c[0]==="Рейтинг"),sd=-1;
+function renderTable(){
+  const q=document.getElementById("q").value.trim().toLowerCase(),clean=document.getElementById("onlyClean").checked,au=document.getElementById("onlyAuto").checked,nr=document.getElementById("near").checked;
+  document.getElementById("th").innerHTML=COLS.map((c,i)=>`<th class="${c[2]?"num":""}" data-i="${i}">${c[0]}${i===sk?(sd<0?" ↓":" ↑"):""}</th>`).join("");
+  let rs=rows.filter(r=>(!clean||!(r.flags||[]).length)&&(!au||r.auto)&&(!nr||(r.dist??999)<=350)&&(!q||JSON.stringify(r).toLowerCase().includes(q)));
+  const f=COLS[sk][1];rs.sort((a,b)=>{const x=f(a),y=f(b);if(x==null||x==="")return 1;if(y==null||y==="")return -1;return(x<y?-1:x>y?1:0)*sd});
+  document.querySelector("#t tbody").innerHTML=rs.map(r=>`<tr class="${isPick(r)?"pk":""}">`+COLS.map((c,i)=>{let v=c[1](r);if(c[0]==="Машина")return`<td><a href="${esc(r.url)}">${esc(v)}</a></td>`;if(c[0]==="Цена"||c[0]==="Медиана"||c[0].startsWith("€"))v=eur(v);else if(c[0]==="Пробег")v=km(v);return`<td class="${c[2]?"num":""}${c[0]==="Флаги"&&v?" bad":""}">${esc(v)}</td>`}).join("")+"</tr>").join("");
+}
+document.getElementById("th").addEventListener("click",e=>{const th=e.target.closest("th");if(!th)return;const i=+th.dataset.i;sd=sk===i?-sd:(COLS[i][2]?-1:1);sk=i;renderTable()});
+["q","onlyClean","onlyAuto","near"].forEach(id=>document.getElementById(id).addEventListener("input",renderTable));
+fetch("offers.json").then(r=>r.json()).then(d=>{rows=d;const last=rows.map(r=>r.checked||"").sort().pop()||"5 Dec 2026";document.getElementById("allh").textContent=`Прочитано предложений: ${rows.length}`;document.getElementById("upd").textContent=`Каталог обновляется после каждой ежедневной проверки. Последняя проверка: ${last}. Проданные или снятые машины остаются в списке с флагом «больше нет на сайте», у новых указана дата добавления.`;renderPicks();renderTable();const ro=new ResizeObserver(draw);ro.observe(s);document.body.dataset.ready="1"}).catch(e=>{document.getElementById("picks").textContent="Не удалось загрузить предложения ("+e.message+")."});
+}
+</script>
+</html>

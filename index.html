@@ -1,0 +1,208 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Car Offers Shortlist</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a buyer's shortlist, dense and checkable
+   IDEA a dealer's window sheet: each car on a card with its figures and why it made the cut
+   PICTURE price vs app score scatter of all deep-checked offers, the ten picks lit in pink
+   COLOUR ice ground, ink, hot pink for picks; night ink
+   TYPE Space Grotesk 500/700 + Inter
+   LAYOUT finding + chart on top, picks grid, then full sortable table */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0c3242);--ink:light-dark(#06222e,#e6f4f9);--mute:light-dark(#3d5f6c,#9fc0cc);--line:light-dark(#b9d9e4,#1d4a5c);--hot:#ff2e7e;--dot:light-dark(#7fa9b8,#4f8396);--ok:light-dark(#0b7a4b,#4fd69a);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px);font-weight:700;max-width:22ch}
+h2{font-size:26px;margin-bottom:6px}
+a{color:inherit}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:stretch}}
+.lede{color:var(--mute);margin:14px 0 18px;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:10px}
+.fg{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.fg b{display:block;font:700 26px/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.fg span{font-size:13px;color:var(--mute)}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column}
+.chart h3{font-size:17px;font-weight:500}
+.chart p{font-size:13px;color:var(--mute);margin:2px 0 6px}
+.fig{position:relative;min-height:330px;flex:1}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.picks{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.card .n{font:700 15px "Space Grotesk",sans-serif;color:var(--hot)}
+.card h3{font-size:20px}
+.card .sub{font-size:14px;color:var(--mute)}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mute)}
+.kv b{display:block;font:700 18px "Space Grotesk",sans-serif;color:var(--ink);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.tag.y{border-color:var(--hot);color:var(--ink)}
+.why{font-size:14.5px;margin:0}
+.con{font-size:13.5px;color:var(--warn);margin:0}
+.card a.go{margin-top:auto;font-weight:600;text-decoration:none;border-top:1px solid var(--line);padding-top:8px}
+.card a.go:hover{color:var(--hot)}
+.notes{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.notes div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14.5px}
+.notes h3{font-size:17px;margin-bottom:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
+.ctl label{display:flex;gap:6px;align-items:center;font-size:14px}
+.ctl input[type=search]{font:16px Inter,sans-serif;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:min(100%,260px)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{cursor:pointer;position:sticky;top:0;background:var(--panel);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.pk td:first-child{box-shadow:inset 3px 0 var(--hot)}
+td.bad{color:var(--warn);white-space:normal;min-width:180px}
+.small{font-size:13px;color:var(--mute)}
+</style>
+
+<div class="band"><div class="wrap top">
+  <div>
+    <h1>Ten dealer offers worth a call, out of 17,380 listings</h1>
+    <p class="lede">AutoScout24, all of Germany, checked 5 Dec 2026. Filters: up to €15,000, up to 75,000 km, at least 100 PS, no vans, no EVs, no declared accident damage. Your app's ratings use your weights (Safety 3, Reliability 2.5, Performance 2, Cost/Practicality/Comfort 1.5, Efficiency 1, coverage at least 70%). Good offers sell within days, so call before you drive.</p>
+    <div class="figs">
+      <div class="fg"><b>17,380</b><span>listings scanned</span></div>
+      <div class="fg"><b>12,406</b><span>matched to an app rating</span></div>
+      <div class="fg"><b>114</b><span>read in full</span></div>
+      <div class="fg"><b>10</b><span>picked</span></div>
+    </div>
+  </div>
+  <div class="chart">
+    <h3>The picks combine a good app rating with a fair price</h3>
+    <p>Each dot is one offer we read in full. The pink dots are the ten picks.</p>
+    <div class="fig" id="sc"></div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>The ten picks</h2>
+  <p class="small">Monthly payments assume €4,000 down and a plain loan at about 6.9% APR, with no balloon payment at the end. The dealer's own financing examples on the site often include a balloon (Schlussrate), so they look cheaper than they are.</p>
+  <div class="picks" id="picks"></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Cheaper offers that passed the scam check</h2>
+  <p class="small">These were priced 75 to 80% of the market median, so I left them out at first. On 5 Dec I re-checked each one: the listing is still online at the same price, the dealer has a registered company and VAT number in its legal information, has real reviews, and the small print has no "trade or export only" clause. Each one has a plain reason for the lower price.</p>
+  <div class="picks" id="picks2"></div>
+  <p class="small" style="margin-top:14px">Dropped after the check: the 2020 Qashqai from Autohaus Sieber and two cars from Autohaus Tabor are sold only to traders or for export (no sale to private buyers, no warranty). The 2024 Golf estate from Autohaus Marien is 28% under market, was listed two days ago and has only 9 reviews, so I'd only consider it after calling the landline from the dealer's legal information. The 2018 Q3 comes from a rental company that gives only a mobile number. The 2019 Insignia is sold by a broker, has had 3 owners, and scores low on reliability in your app.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Changes to the top 10</h2>
+  <p class="small">The daily scan keeps the top 10 current. An original pick drops out when its listing goes offline. A new offer moves in when it passes the red-flag checks and scores higher than the weakest pick (same scoring as the original choice). Offers that bend a rule (up to 95,000 km, or over 350 km away) need a clear margin of 2 points to get in. Cards marked NEW were added automatically, so call the dealer first.</p>
+  <div id="picks3"></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap notes">
+  <div><h3>How the ten were picked</h3>I matched each listing to your app's model rating, read the 114 strongest in full, and dropped any priced below 80% of AutoScout24's market median (a typical scam or bait sign), any from private sellers, and any with repaired damage. I then ranked on app score, size (compact first), automatic, ACC and cameras, service book, owners, warranty, dealer reviews, price vs median and distance from Freising, keeping one car per model.</div>
+  <div><h3>Insurance</h3>As a new driver, expect very roughly €1,000 to 2,000 a year for liability plus comprehensive cover, and a financed car usually needs comprehensive. The real figure depends on the model's insurance class (Typklasse). For each pick the table shows the HSN/TSN code where the dealer gave it. Enter it in any comparison site (Check24, Verivox) to get your real quote before you commit.</div>
+  <div><h3>Before you buy</h3>Ask for the service book and the HU report, check the price includes registration and a fresh service, and ask whether the dealer's financing leaves the registration papers (ZB II) with the bank. A bank loan keeps them with you, which matters if you move to Switzerland.</div>
+  <div><h3>What is missing</h3>mobile.de opened fine in the browser but was only spot-checked, not scraped: its terms forbid scraping, and most dealers list on both sites. Opel had more than the 4,000 listings one search returns, so about 3,000 Opels went unread. Opel's best app rating ranked about 350th, so it is unlikely a pick was missed there.</div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="allh">All offers read in full</h2>
+  <p class="small" id="upd"></p>
+  <div class="ctl">
+    <input type="search" id="q" placeholder="Filter, e.g. golf, kamera, Freising">
+    <label><input type="checkbox" id="onlyClean" checked> Hide flagged offers</label>
+    <label><input type="checkbox" id="onlyAuto"> Automatic only</label>
+    <label><input type="checkbox" id="near"> Within 350 km</label>
+  </div>
+  <div class="scroll"><table id="t"><thead><tr id="th"></tr></thead><tbody></tbody></table></div>
+  <p class="small">Click a column to sort. App = your app's score for the matched model variant. Median = AutoScout24's market median for comparable cars. ✓ = listed by the dealer, — = not listed (it may still be fitted).</p>
+</div></div>
+
+<script>
+{
+const PICKS=[
+ {id:"66ae06c9",why:"Newest car with the full kit you asked for: ACC up to 210 km/h, rear camera, sensors front and rear, full LED, heated seats, DSG automatic. Skoda's extended warranty runs to 2026, and it's €2,900 under the market median. The dealer has 247 reviews at 4.5 stars.",con:"74,011 km is near your limit, and the 110 PS three-cylinder is fine on the Autobahn but not quick."},
+ {id:"1d7889e7",why:"It's in Freising itself, so you can see it today. Automatic, ACC and blind-spot assist, 2 owners, service book, warranty, and HU valid to 11/2028.",con:"It's the taller Golf Sportsvan (1.6 TDI diesel), not a hatchback, and the app rating is for the Golf VII. The dealer has no reviews on AutoScout24."},
+ {id:"aff0a8e1",why:"Kia's 7-year factory warranty should run to about 11/2028, if the dealer confirms the service book. 160 PS petrol estate with a 7-speed automatic, rear camera, heated seats and wheel, CarPlay and lane assist. 1 owner, Kia-serviced.",con:"The app's Safety score for the Ceed is low (36). No ACC. 320 km away, and the dealer has no reviews."},
+ {id:"bde16917",why:"Cheapest strong offer, 49 km away in Neufahrn. Automatic, ACC, rear camera, heated seats, JBL sound, and Kia's warranty until about 2026. The dealer has 133 reviews at 4.5 stars.",con:"Diesel. The app's Safety score is low (32) and comfort is middling."},
+ {id:"74b3417b",why:"Best Autobahn car of the ten: an FR estate with 180 PS and DSG, 21 km away in Pfaffenhofen. 1 owner, service book, camera, CarPlay, LED, part leather. The dealer has 260 reviews at 4.5 stars.",con:"72,800 km. The app rates its comfort and efficiency low."},
+ {id:"4bab7d14",why:"The only pick with a 360° camera, plus ACC, sensors front and rear and heated seats. Autohero includes a 1-year warranty, a 21-day money-back return and home delivery.",con:"The app's Reliability score is low (37). The car is in Köln, so ask Autohero for the delivery fee, which has to fit your €15,000 cap."},
+ {id:"eb12219f",why:"Newest Golf here (03/2022) with ACC stop&go, rear camera, Park Assist, LED, digital cockpit and DSG. 1 owner, VW service book, warranty.",con:"Priced 22% under the market median. Re-checked on 5 Dec: established dealer (149 reviews, VAT-registered, VW Bank financing partner), no trade-only clause. Still ask why before you travel. Diesel, 259 km away."},
+ {id:"ae86b40f",why:"Highest app scores of all the picks (61.2 overall, Safety 74). S line trim, S tronic automatic, part leather, bi-xenon, heated seats. 1 owner with a service book, and the dealer has 5 stars.",con:"No ACC or camera listed. Slightly above the market median. 285 km away in Chemnitz."},
+ {id:"55fdbcd3",why:"The BMW 1 Series you named: a 118i automatic with 49,400 km and 2 owners, and rear-wheel drive feels good at speed. The dealer has 24 reviews at 5 stars.",con:"Basic Advantage trim: no camera or ACC, rear sensors only. 310 km away in Mainz."},
+ {id:"2d3f1c9c",why:"Young car with low mileage: 12/2020, 40,000 km, 1 owner, service book, inspected 01/2025. Automatic, rear camera, sensors front and rear, Park Assist, CarPlay, LED, heated seats, and 8 tyres included.",con:"Diesel, with an app score of 49. No ACC. 196 km away in Stuttgart."}
+];
+const PICKS2=[
+ {id:"2779014c",why:"Authorised Peugeot dealer, with a 5-year used-car warranty included. Almost a 2024 new car with 44,565 km, and the fullest kit of any offer: ACC, 360° camera, sensors front and rear, blind spot, lane assist, CarPlay, LED, part leather, heated seats. Listed since July, which explains the price cut.",con:"Manual gearbox, 130 PS three-cylinder, and Peugeot resale is weaker. App score 51. 237 km away in Plauen."},
+ {id:"b36a77f0",why:"C-Class estate, 184 PS automatic, with ACC, blind spot, lane assist, LED and heated seats. First year with Sixt, then one private owner, service book, HU to 03/2028. The same car is on mobile.de at the same price, which is a good sign it's genuine.",con:"Private buyers pay €499 extra for the 12-month warranty (€14,799 total). Contact is by phone or WhatsApp only. 73,000 km, 290 km away in Frankfurt."},
+ {id:"5da69029",why:"Newest car in the whole set: 07/2023, 1 owner, full service book, DSG, ACC, rear camera, panoramic roof, LED. The high mileage for its age (73,200 km in 2.5 years, a typical company car) explains the lower price.",con:"423 km away near Braunschweig, so it needs delivery. Diesel. The dealer gives a mobile number and has 16 reviews."},
+ {id:"f22431a3",why:"Large dealer group in Karlsruhe, with new HU and a fresh service. 2021, 38,500 km, 159 PS mild hybrid, rear camera, blind spot, lane assist, CarPlay, LED, heated seats.",con:"Manual gearbox. No ACC. The app's score for the i30 is about 52."}
+];
+const eur=v=>v==null?"":"€"+Math.round(v).toLocaleString("de-DE");
+const km=v=>v==null?"":Math.round(v).toLocaleString("de-DE")+" km";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let rows=[],pickIds=new Set();
+function autoWhy(r){const pc=r.median?Math.round(100*r.price/r.median):null;const f=[["ACC",r.acc],["360° camera",r.cam360],["rear camera",r.cam&&!r.cam360],["heated seats",r.seatheat],["CarPlay",r.carplay],["LED/Xenon",r.led],["lane assist",r.lane],["blind spot",r.bsm]].filter(x=>x[1]).map(x=>x[0]);
+ return `NEW, added ${r.added}. ${r.auto?"Automatic":"Manual"}, ${r.ps} PS, ${km(r.km)}${r.owners?`, ${r.owners} owner${r.owners>1?"s":""}`:""}${r.service?", service book":""}${(r.warrantyExists||r.garantieText)?", warranty":""}.${pc?` Price is ${pc}% of the market median.`:""}${f.length?` Has ${f.join(", ")}.`:""}`}
+function autoCon(r){const c=[];if((r.km||0)>75000)c.push("over 75,000 km (rule bent because the offer is strong)");if((r.dist||0)>350)c.push("over 350 km from Freising, so pickup or delivery must still fit the €15,000 cap");if(!r.auto)c.push("manual gearbox");if(!r.acc)c.push("no ACC listed");if(r.fuel==="Diesel")c.push("diesel");if(r.median&&r.price<0.85*r.median)c.push("well under market, so ask why");if((r.nrev||0)<10)c.push("dealer has few reviews");return c.length?c[0].charAt(0).toUpperCase()+c.join("; ").slice(1)+".":""}
+let TOP=[],DROPPED=[];
+function computeTop(){
+  const R=id=>rows.find(x=>x.id.includes(id));
+  const base=PICKS.filter(p=>{const r=R(p.id);return r&&r.online!==false});
+  const minFs=Math.min(...base.map(p=>R(p.id).fs||0));
+  const known=new Set([...PICKS,...PICKS2].map(p=>p.id));
+  const fresh=rows.filter(r=>r.added&&r.online!==false&&!(r.flags||[]).length&&(r.fs||0)>minFs+((r.bend||[]).length?2:0)&&![...known].some(k=>r.id.includes(k))).map(r=>({id:r.id,why:autoWhy(r),con:autoCon(r)}));
+  const vetted=PICKS2.filter(p=>{const r=R(p.id);return r&&r.online!==false&&(r.fs||0)>minFs});
+  const all=[...base,...vetted,...fresh].sort((a,b)=>(R(b.id).fs||0)-(R(a.id).fs||0));
+  TOP=all.slice(0,10);
+  DROPPED=PICKS.filter(p=>!TOP.includes(p)).map(p=>{const r=R(p.id);return `${r.make} ${r.model} ${r.year} (${r.online===false?"no longer online":"outscored by a stronger offer"})`});
+}
+const isPick=r=>TOP.some(p=>r.id.includes(p.id));
+function renderPicks(){
+  computeTop();
+  document.getElementById("picks").innerHTML=cards(TOP,"#");
+  document.getElementById("picks3").innerHTML=DROPPED.length?`<p class="small">Dropped out: ${esc(DROPPED.join("; "))}</p>`:"<p class='small'>Nothing has changed yet.</p>";
+  document.getElementById("picks2").innerHTML=cards(PICKS2.filter(p=>!TOP.includes(p)),"Also #");
+}
+function cards(L,pre){
+  return L.map((p,i)=>{const r=rows.find(x=>x.id.includes(p.id));if(!r)return"";
+   const feat=[["ACC",r.acc],["360° camera",r.cam360],["Camera",r.cam&&!r.cam360],["Seat heating",r.seatheat],["CarPlay",r.carplay],["LED/Xenon",r.led],["Lane assist",r.lane],["Blind spot",r.bsm],["Service book",r.service],["Warranty",r.warrantyExists||r.garantieText]].filter(f=>f[1]).map(f=>`<span class="tag y">${f[0]}</span>`).join("");
+   const med=r.median?` · median ${eur(r.median)}`:"";
+   return `<article class="card"><span class="n">${pre}${i+1}</span><h3>${esc(r.make)} ${esc(r.model)} ${esc(r.year)}</h3>
+   <div class="sub">${esc(r.trim)}<br>${esc(r.seller)}${r.stars?` · ${r.stars}★ (${r.nrev})`:""} · ${esc(r.city)}, ${r.dist} km from Freising</div>
+   <div class="kv"><div><b>${eur(r.price)}</b>price${med}</div><div><b>${km(r.km)}</b>${esc(r.reg)}</div><div><b>${r.ps} PS</b>${r.auto?"automatic":"manual"}</div>
+   <div><b>${r.app}</b>app score</div><div><b>${eur(r.p48)}</b>/mo, 48 mo</div><div><b>${esc(r.resale)}</b>resale in 5 yrs</div></div>
+   <div class="tags">${feat}</div><p class="why">${esc(p.why)}</p>${p.con?`<p class="con">${esc(p.con)}</p>`:""}
+   <a class="go" href="${esc(r.url)}">Open the listing on AutoScout24 →</a></article>`}).join("");
+}
+const s=document.getElementById("sc");
+function draw(){
+  const W=s.clientWidth,H=s.clientHeight,m={l:46,r:14,t:10,b:40};
+  const xs=rows.map(r=>r.price),ys=rows.map(r=>r.app);
+  const x0=8000,x1=15000,y0=Math.floor(Math.min(...ys)/5)*5,y1=Math.ceil(Math.max(...ys)/5)*5;
+  const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  let g="";
+  for(let v=x0;v<=x1;v+=(W<520?2000:1000)){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)"/><text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle">${v/1000}k</text>`}
+  for(let v=y0;v<=y1;v+=5){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`}
+  g+=`<text x="${W-m.r}" y="${H-6}" text-anchor="end">price (€)</text><text x="${m.l}" y="${m.t+12}" dx="6">app score</text>`;
+  const rest=rows.filter(r=>!isPick(r)&&r.price>=x0),pk=rows.filter(isPick);
+  g+=rest.map(r=>`<circle cx="${X(r.price)}" cy="${Y(r.app)}" r="4" fill="var(--dot)" opacity=".7"><title>${esc(r.make+" "+r.model+" "+r.year+" · "+eur(r.price))}</title></circle>`).join("");
+  g+=pk.map(r=>{const n=TOP.findIndex(p=>r.id.includes(p.id))+1;return `<circle cx="${X(r.price)}" cy="${Y(r.app)}" r="7" fill="var(--hot)"><title>${esc("#"+n+" "+r.make+" "+r.model)}</title></circle><text x="${X(r.price)+9}" y="${Y(r.app)-6}" style="fill:var(--ink)">${n}</text>`}).join("");
+  s.innerHTML=`<svg>${g}</svg>`;
+}
+const COLS=[["Pick",r=>isPick(r)?"★":"",0],["Car",r=>r.make+" "+r.model,0],["Trim",r=>r.trim,0],["Year",r=>r.year,1],["Km",r=>r.km,1],["Price",r=>r.price,1],["Median",r=>r.median,1],["PS",r=>r.ps,1],["Gear",r=>r.auto?"Auto":"Manual",0],["Fuel",r=>r.fuel,0],["Size",r=>r.size,0],["App",r=>r.app,1],["Dist",r=>r.dist,1],["Seller",r=>r.seller,0],["★",r=>r.stars,1],["Reviews",r=>r.nrev,1],["Owners",r=>r.owners,1],["Service",r=>r.service?"✓":"—",0],["Warranty",r=>(r.warrantyExists||r.garantieText)?"✓":"—",0],["ACC",r=>r.acc?"✓":"—",0],["Camera",r=>r.cam360?"360":r.cam?"✓":"—",0],["Seat heat",r=>r.seatheat?"✓":"—",0],["Seats",r=>r.upholstery||"",0],["CarPlay",r=>r.carplay?"✓":"—",0],["LED",r=>r.led?"✓":"—",0],["Lane",r=>r.lane?"✓":"—",0],["Blind spot",r=>r.bsm?"✓":"—",0],["HU until",r=>r.hu||"",0],["€/mo 48",r=>r.p48,1],["€/mo 60",r=>r.p60,1],["Resale",r=>r.resale,0],["HSN/TSN",r=>r.hsnTsn||"",0],["Added",r=>r.added||"",0],["Flags",r=>(r.flags||[]).join("; "),0]];
+let sk=11,sd=-1;
+function renderTable(){
+  const q=document.getElementById("q").value.trim().toLowerCase(),clean=document.getElementById("onlyClean").checked,au=document.getElementById("onlyAuto").checked,nr=document.getElementById("near").checked;
+  document.getElementById("th").innerHTML=COLS.map((c,i)=>`<th class="${c[2]?"num":""}" data-i="${i}">${c[0]}${i===sk?(sd<0?" ↓":" ↑"):""}</th>`).join("");
+  let rs=rows.filter(r=>(!clean||!(r.flags||[]).length)&&(!au||r.auto)&&(!nr||(r.dist??999)<=350)&&(!q||JSON.stringify(r).toLowerCase().includes(q)));
+  const f=COLS[sk][1];rs.sort((a,b)=>{const x=f(a),y=f(b);if(x==null||x==="")return 1;if(y==null||y==="")return -1;return(x<y?-1:x>y?1:0)*sd});
+  document.querySelector("#t tbody").innerHTML=rs.map(r=>`<tr class="${isPick(r)?"pk":""}">`+COLS.map((c,i)=>{let v=c[1](r);if(i===1)return`<td><a href="${esc(r.url)}">${esc(v)}</a></td>`;if(c[0]==="Price"||c[0]==="Median"||c[0].startsWith("€"))v=eur(v);else if(c[0]==="Km")v=km(v);return`<td class="${c[2]?"num":""}${c[0]==="Flags"&&v?" bad":""}">${esc(v)}</td>`}).join("")+"</tr>").join("");
+}
+document.getElementById("th").addEventListener("click",e=>{const th=e.target.closest("th");if(!th)return;const i=+th.dataset.i;sd=sk===i?-sd:(COLS[i][2]?-1:1);sk=i;renderTable()});
+["q","onlyClean","onlyAuto","near"].forEach(id=>document.getElementById(id).addEventListener("input",renderTable));
+fetch("offers.json").then(r=>r.json()).then(d=>{rows=d;const last=rows.map(r=>r.checked||"").sort().pop()||"5 Dec 2026";document.getElementById("allh").textContent=`${rows.length} offers read in full`;document.getElementById("upd").textContent=`Catalogue refreshed after each daily scan. Last check: ${last}. Offers that sold or were removed stay listed with the flag "no longer online"; new ones show the date they were added.`;renderPicks();renderTable();const ro=new ResizeObserver(draw);ro.observe(s)}).catch(e=>{document.getElementById("picks").textContent="Could not load the offers ("+e.message+")."});
+}
+</script>
+</html>
