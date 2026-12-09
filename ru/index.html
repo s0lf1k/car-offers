@@ -51,6 +51,7 @@ td.bad{color:var(--warn);white-space:normal;min-width:180px}
 .small{font-size:13px;color:var(--mute)}
 .spec{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:13.5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0}.spec dt{color:var(--mute)}.spec dd{margin:0;font-weight:500}
 .more{font-size:13.5px;border-top:1px solid var(--line);padding-top:6px}.more summary{cursor:pointer;font-weight:600;color:var(--hot)}.more h4{font:600 13.5px Inter,sans-serif;margin:10px 0 2px}.more ul{margin:0;padding-left:18px}.more li{margin:3px 0}
+.pt{font-size:13px;margin:2px 0 4px;width:100%}.pt td{padding:2px 4px;white-space:normal;border-bottom:1px solid var(--line)}.pt tr.tot td{font-weight:700;border-bottom:0}
 </style></head><body>
 <script>
 // Known weak spots by model/engine. Matched against "make model motor gen year ps fuel gearbox". [regex, EN, RU]
@@ -80,6 +81,20 @@ window.KB_GEAR=[
  [/\b(1\.8|2\.0) (TSI|TDI)/i,"Automatic is a wet-clutch DSG. Its oil and filter should be changed every 60,000 km, so check this in the service book.","Автомат — «мокрый» DSG: масло и фильтр меняются каждые 60 000 км, проверить отметку в сервисной книжке."],
  [/Kia|Hyundai/i,"7-speed dual-clutch automatic (DCT): mostly reliable. A slight judder when pulling away slowly is typical. Check it in stop-and-go traffic on the test drive.","7-ступ. робот DCT: в целом надёжный, при медленном трогании бывает лёгкая вибрация — проверить в пробке на тест-драйве."]
 ];
+// Re-computes the ranking score split into groups (mirrors enrich_fn.final_score).
+window.PARTS=function(r){
+  const b=x=>x?1:0, P={};
+  P.model=r.app||0;
+  P.size={"Compact":5,"Mid-size":4,"Large":3,"Small":0}[r.size]??-2;
+  P.gear=r.auto?4:0;
+  P.equip=(r.acc?4:0)+(r.cam360?4:r.cam?2:0)+b(r.pdc)+b(r.seatheat)+b(["Vollleder","Teilleder","Alcantara"].includes(r.upholstery))+b(r.carplay)+b(r.led)+b(r.lane)+b(r.bsm);
+  P.history=(r.service?2:0)+b((r.owners||9)<=2)+((r.warrantyExists||r.garantieText)?2:0);
+  P.seller=(r.stars&&(r.nrev||0)>=10)?(r.stars-4)*3:0;
+  P.price=(r.median?Math.max(-4,Math.min(4,(r.median-r.price)/500)):0)-(r.price>15000?2+(r.price-15000)/250:0);
+  P.km=-(r.km||0)/25000-((r.km||0)>75000?2:0);
+  P.place=b(r.ch)+(((r.dist??999)<=350)?0:-4);
+  return P;
+};
 </script>
 <div class="band"><div class="wrap">
   <h1 id="h1"></h1>
@@ -151,13 +166,34 @@ const D=RU?{fuel:{Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"
  "SUV/Geländewagen/Pickup":"SUV",Kleinwagen:"small car","Coupé":"coupé",Cabrio:"convertible"},seat:{Stoff:"cloth",Vollleder:"leather","Teilleder":"part leather",Alcantara:"Alcantara",Velours:"velour",Sonstige:"other"},
  k:["First registered","Mileage","Power","Gearbox","Fuel","Body","Owners","Accident-free","Inspection until","Seats"],yes:"yes"};
 const specs=r=>[[r.reg],[km(r.km)],[r.ps?`${r.ps} ${RU?"л.с.":"PS"}`:""],[r.auto?T.auto1:T.man],[D.fuel[r.fuel]||r.fuel],[D.body[r.body]||r.body],[r.owners],[r.accidentFree?D.yes:""],[r.hu],[D.seat[r.upholstery]||r.upholstery]].map((v,i)=>[D.k[i],v[0]]).filter(x=>x[1]!=null&&x[1]!=="");
+const GL=RU?{model:"Рейтинг модели",size:"Класс/размер",gear:"Коробка",equip:"Оснащение",history:"История и гарантия",seller:"Продавец",price:"Цена к рынку",km:"Пробег",place:"Расположение/бренд"}
+ :{model:"Model rating",size:"Size class",gear:"Gearbox",equip:"Equipment",history:"History & warranty",seller:"Seller",price:"Price vs market",km:"Mileage",place:"Location/brand"};
+const f1=x=>(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(1);
+const nm=r=>`${r.make} ${r.model} ${r.year}`;
+function diffTxt(a,b){ // what a gains/loses vs b
+  const d=Object.keys(GL).map(k=>[k,(a.P[k]||0)-(b.P[k]||0)]).filter(x=>Math.abs(x[1])>=0.5).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]));
+  const plus=d.filter(x=>x[1]>0).slice(0,3).map(x=>`${GL[x[0]]} ${f1(x[1])}`), minus=d.filter(x=>x[1]<0).slice(0,3).map(x=>`${GL[x[0]]} ${f1(x[1])}`);
+  return [plus,minus];
+}
+function rankTxt(r,i){
+  const out=[], prev=TOP[i-1], next=TOP[i+1];
+  if(prev){const [p,m]=diffTxt(r,prev);out.push(RU?`Отстаёт от #${i} (${nm(prev)}) на ${(prev.fs-r.fs).toFixed(1)} балла. Уступает: ${m.join(", ")||"—"}. Зато лучше: ${p.join(", ")||"—"}.`:`Behind #${i} (${nm(prev)}) by ${(prev.fs-r.fs).toFixed(1)} points. Loses on: ${m.join(", ")||"—"}. Better on: ${p.join(", ")||"—"}.`)}
+  if(next){const [p,m]=diffTxt(r,next);out.push(RU?`Опережает #${i+2} (${nm(next)}) на ${(r.fs-next.fs).toFixed(1)} балла за счёт: ${p.join(", ")||"—"}${m.length?`; уступает ему: ${m.join(", ")}`:""}.`:`Ahead of #${i+2} (${nm(next)}) by ${(r.fs-next.fs).toFixed(1)} points thanks to: ${p.join(", ")||"—"}${m.length?`; weaker on: ${m.join(", ")}`:""}.`)}
+  return out;
+}
+function partsTable(r){
+  const c=r.cats||{}, top=Object.entries(c).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
+  const CN=RU?{"Safety":"безопасность","Reliability & quality":"надёжность","Cost of ownership":"стоимость владения","Efficiency & environment":"экономичность","Performance & driving":"динамика","Practicality":"практичность","Comfort & interior":"комфорт"}:{"Safety":"safety","Reliability & quality":"reliability","Cost of ownership":"running costs","Efficiency & environment":"efficiency","Performance & driving":"performance","Practicality":"practicality","Comfort & interior":"comfort"};
+  const mnote=top.length?(RU?`сильнее всего: ${top.slice(0,2).map(x=>CN[x[0]]+" "+x[1]).join(", ")}; слабее: ${top.slice(-1).map(x=>CN[x[0]]+" "+x[1])}`:`strongest: ${top.slice(0,2).map(x=>CN[x[0]]+" "+x[1]).join(", ")}; weakest: ${top.slice(-1).map(x=>CN[x[0]]+" "+x[1])}`):"";
+  return `<table class="pt">${Object.keys(GL).map(k=>`<tr><td>${GL[k]}${k==="model"&&mnote?`<br><span class="small">${esc(mnote)}</span>`:""}</td><td class="num">${k==="model"?(r.P[k]).toFixed(1):f1(r.P[k])}</td></tr>`).join("")}<tr class="tot"><td>${RU?"Итого":"Total"}</td><td class="num">${r.fs.toFixed(1)}</td></tr></table>`;
+}
 function more(r,i,n){
   const key=[r.make,r.model,r.motor||"",r.appGen||"",r.year,r.fuel,r.gearbox].join(" ");
   const L=RU?2:1, age=Math.max(1,2026-(r.year||2026)), kpy=Math.round((r.km||0)/age/1000);
   const pc=r.median?Math.round(100*r.price/r.median):null;
   const why=[], warn=[];
   if(RU){
-    why.push(`Место #${i+1} из ${n} проверенных предложений по общей оценке: надёжность и безопасность модели, оснащение, состояние, продавец и цена.`);
+    rankTxt(r,i).forEach(x=>why.push(x));
     if(pc&&pc<100)why.push(`Цена на ${100-pc}% ниже рыночной (средняя ~${eur(r.median)}).`);else if(pc)why.push(`Цена около рыночной (~${eur(r.median)}).`);
     if(kpy&&kpy<12)why.push(`Небольшой пробег для возраста (~${kpy} тыс. км в год).`);
     if(r.acc||r.cam360)why.push(`Оснащение: ${[r.acc&&"адаптивный круиз",r.cam360?"камера 360°":r.cam&&"камера"].filter(Boolean).join(", ")}.`);
@@ -165,7 +201,7 @@ function more(r,i,n){
     if(r.stars>=4.5&&(r.nrev||0)>=30)why.push(`Продавец с хорошей репутацией: ${r.stars}★, ${r.nrev} отзывов.`);
     if(r.warrantyExists||r.garantieText)why.push("Есть гарантия от продавца.");
   }else{
-    why.push(`Ranked #${i+1} of ${n} checked offers on a combined score: model reliability and safety, equipment, condition, seller and price.`);
+    rankTxt(r,i).forEach(x=>why.push(x));
     if(pc&&pc<100)why.push(`Priced ${100-pc}% under the market (typical ~${eur(r.median)}).`);else if(pc)why.push(`Priced around market (~${eur(r.median)}).`);
     if(kpy&&kpy<12)why.push(`Low mileage for its age (~${kpy}k km a year).`);
     if(r.acc||r.cam360)why.push(`Equipment: ${[r.acc&&"adaptive cruise control",r.cam360?"360° camera":r.cam&&"camera"].filter(Boolean).join(", ")}.`);
@@ -180,7 +216,7 @@ function more(r,i,n){
   if((r.km||0)>75000)warn.push(RU?"Пробег больше 75 000 км: проверить, что все ТО по пробегу сделаны.":"Over 75,000 km: check that all mileage-based services were done.");
   warn.push(RU?"Перед покупкой: попросить VIN и историю обслуживания, тест-драйв на холодную, независимая проверка (TÜV/DEKRA/ADAC).":"Before buying: ask for the VIN and service records, test drive from cold, and get an independent check (TÜV/DEKRA/ADAC).");
   const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join("");
-  return `<details class="more"><summary>${RU?"Почему здесь и на что обратить внимание":"Why it's here and what to watch"}</summary><h4>${RU?"Почему в списке":"Why it's in the list"}</h4><ul>${li(why)}</ul><h4>${RU?"Возможные проблемы и проверки":"Possible problems and checks"}</h4><ul>${li(warn)}</ul></details>`;
+  return `<details class="more"><summary>${RU?"Почему здесь и на что обратить внимание":"Why it's here and what to watch"}</summary><h4>${RU?"Почему это место":"Why this place"}</h4><ul>${li(why)}</ul><h4>${RU?"Из чего сложилась оценка":"How the score adds up"}</h4>${partsTable(r)}<h4>${RU?"Возможные проблемы и проверки":"Possible problems and checks"}</h4><ul>${li(warn)}</ul></details>`;
 }
 function card(r,i){
   const tags=T.f.filter(([n,k])=>k==="cam"?r.cam&&!r.cam360:k==="warrantyExists"?(r.warrantyExists||r.garantieText):r[k]).map(([n])=>`<span class="tag y">${n}</span>`).join("");
@@ -207,7 +243,7 @@ function renderTable(){
 $("h1").textContent=T.h1;$("toph").textContent=T.toph;$("q").placeholder=T.q;$("autoL").textContent=T.auto;$("foot").textContent=T.foot+" "+T.credit;
 $("th").addEventListener("click",e=>{const th=e.target.closest("th");if(!th)return;const i=+th.dataset.i;sd=sk===i?-sd:(NUM[i]?-1:1);sk=i;renderTable()});
 ["q","onlyAuto"].forEach(id=>$(id).addEventListener("input",renderTable));
-fetch("offers.json").then(r=>r.json()).then(d=>{rows=d;
+fetch("offers.json").then(r=>r.json()).then(d=>{rows=d;rows.forEach(r=>{if(r.app!=null){r.P=PARTS(r);r.fs=Object.values(r.P).reduce((a,b)=>a+b,0)}});
   const last=rows.map(r=>r.checked||"").sort().pop();
   const ds=last?new Date(last+"T12:00").toLocaleDateString(RU?"ru-RU":"en-GB",{day:"numeric",month:"long",year:"numeric"}).replace(/ г\.$/,""):"";
   $("lede").textContent=T.lede(ds);
