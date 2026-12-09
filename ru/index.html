@@ -90,7 +90,8 @@ window.PARTS=function(r){
   P.equip=(r.acc?4:0)+(r.cam360?4:r.cam?2:0)+b(r.pdc)+b(r.seatheat)+b(["Vollleder","Teilleder","Alcantara"].includes(r.upholstery))+b(r.carplay)+b(r.led)+b(r.lane)+b(r.bsm);
   P.history=(r.service?2:0)+b((r.owners||9)<=2)+((r.warrantyExists||r.garantieText)?2:0);
   P.seller=(r.stars&&(r.nrev||0)>=10)?(r.stars-4)*3:0;
-  P.price=(r.median?Math.max(-4,Math.min(4,(r.median-r.price)/500)):0)-(r.price>15000?2+(r.price-15000)/250:0);
+  P.price=(r.median?Math.max(-6,Math.min(6,(r.median-r.price)/500)):0)-(r.price>15000?2+(r.price-15000)/250:0);
+  P.age=-0.3*Math.max(0,2020-(r.year||2020));
   P.km=-(r.km||0)/25000-((r.km||0)>75000?2:0);
   P.place=b(r.ch)+(((r.dist??999)<=350)?0:-4);
   return P;
@@ -150,7 +151,7 @@ const km=v=>v==null?"":Math.round(v).toLocaleString("de-DE")+" km";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 let rows=[],TOP=[];
-const live=r=>r.online!==false&&!(r.flags||[]).length;
+const live=r=>r.online!==false&&(!(r.flags||[]).length||[...PICKS,...PICKS2].some(k=>r.id.includes(k)));
 function computeTop(){
   const R=id=>rows.find(x=>x.id.includes(id));
   const base=PICKS.map(R).filter(r=>r&&r.online!==false);
@@ -166,8 +167,8 @@ const D=RU?{fuel:{Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"
  "SUV/Geländewagen/Pickup":"SUV",Kleinwagen:"small car","Coupé":"coupé",Cabrio:"convertible"},seat:{Stoff:"cloth",Vollleder:"leather","Teilleder":"part leather",Alcantara:"Alcantara",Velours:"velour",Sonstige:"other"},
  k:["First registered","Mileage","Power","Gearbox","Fuel","Body","Owners","Accident-free","Inspection until","Seats"],yes:"yes"};
 const specs=r=>[[r.reg],[km(r.km)],[r.ps?`${r.ps} ${RU?"л.с.":"PS"}`:""],[r.auto?T.auto1:T.man],[D.fuel[r.fuel]||r.fuel],[D.body[r.body]||r.body],[r.owners],[r.accidentFree?D.yes:""],[r.hu],[D.seat[r.upholstery]||r.upholstery]].map((v,i)=>[D.k[i],v[0]]).filter(x=>x[1]!=null&&x[1]!=="");
-const GL=RU?{model:"Рейтинг модели",size:"Класс/размер",gear:"Коробка",equip:"Оснащение",history:"История и гарантия",seller:"Продавец",price:"Цена к рынку",km:"Пробег",place:"Расположение/бренд"}
- :{model:"Model rating",size:"Size class",gear:"Gearbox",equip:"Equipment",history:"History & warranty",seller:"Seller",price:"Price vs market",km:"Mileage",place:"Location/brand"};
+const GL=RU?{model:"Рейтинг модели",size:"Класс/размер",gear:"Коробка",equip:"Оснащение",history:"История и гарантия",seller:"Продавец",price:"Цена к рынку",km:"Пробег",age:"Возраст",place:"Расположение/бренд"}
+ :{model:"Model rating",size:"Size class",gear:"Gearbox",equip:"Equipment",history:"History & warranty",seller:"Seller",price:"Price vs market",km:"Mileage",age:"Age",place:"Location/brand"};
 const f1=x=>(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(1);
 const nm=r=>`${r.make} ${r.model} ${r.year}`;
 function diffTxt(a,b){ // what a gains/loses vs b
