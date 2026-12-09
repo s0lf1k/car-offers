@@ -49,6 +49,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.pk td:first-child{box-shadow:inset 3px 0 var(--hot)}
 td.bad{color:var(--warn);white-space:normal;min-width:180px}
 .small{font-size:13px;color:var(--mute)}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:13.5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0}.spec dt{color:var(--mute)}.spec dd{margin:0;font-weight:500}
 </style></head><body>
 <div class="band"><div class="wrap">
   <h1 id="h1"></h1>
@@ -114,12 +115,19 @@ function computeTop(){
   const fresh=rows.filter(r=>r.added&&live(r)&&(r.fs||0)>minFs+((r.bend||[]).length?2:0)&&!known.some(k=>r.id.includes(k)));
   TOP=[...base,...vetted,...fresh].sort((a,b)=>(b.fs||0)-(a.fs||0)).slice(0,10);
 }
+const D=RU?{fuel:{Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"гибрид (плагин)"},body:{Limousine:"седан/хэтчбек",Kombi:"универсал","SUV/Geländewagen/Pickup":"кроссовер",Kleinwagen:"малый класс","Coupé":"купе",Cabrio:"кабриолет"},seat:{Stoff:"ткань",Vollleder:"кожа","Teilleder":"частично кожа",Alcantara:"алькантара",Velours:"велюр",Sonstige:"другое"},
+ k:["Регистрация","Пробег","Мощность","КПП","Топливо","Кузов","Владельцы","Без аварий","Техосмотр до","Салон"],yes:"да"}
+:{fuel:{Benzin:"petrol",Diesel:"diesel","Elektro/Benzin":"plug-in hybrid"},body:{Limousine:"saloon/hatchback",Kombi:"estate",
+ "SUV/Geländewagen/Pickup":"SUV",Kleinwagen:"small car","Coupé":"coupé",Cabrio:"convertible"},seat:{Stoff:"cloth",Vollleder:"leather","Teilleder":"part leather",Alcantara:"Alcantara",Velours:"velour",Sonstige:"other"},
+ k:["First registered","Mileage","Power","Gearbox","Fuel","Body","Owners","Accident-free","Inspection until","Seats"],yes:"yes"};
+const specs=r=>[[r.reg],[km(r.km)],[r.ps?`${r.ps} ${RU?"л.с.":"PS"}`:""],[r.auto?T.auto1:T.man],[D.fuel[r.fuel]||r.fuel],[D.body[r.body]||r.body],[r.owners],[r.accidentFree?D.yes:""],[r.hu],[D.seat[r.upholstery]||r.upholstery]].map((v,i)=>[D.k[i],v[0]]).filter(x=>x[1]!=null&&x[1]!=="");
 function card(r,i){
   const tags=T.f.filter(([n,k])=>k==="cam"?r.cam&&!r.cam360:k==="warrantyExists"?(r.warrantyExists||r.garantieText):r[k]).map(([n])=>`<span class="tag y">${n}</span>`).join("");
   const nt=T.notes(r);
   return `<article class="card"><span class="n">#${i+1}</span><h3>${esc(r.make)} ${esc(r.model)} ${esc(r.year)}</h3>
   <div class="sub">${esc(r.trim)}<br>${esc(r.city)}${r.stars?` · ${r.stars}★ (${r.nrev})`:""}</div>
-  <div class="kv"><div><b>${eur(r.price)}</b>${eur(r.p48)} ${T.mo}</div><div><b>${km(r.km)}</b>${esc(r.reg||"")}</div><div><b>${r.ps} ${RU?"л.с.":"PS"}</b>${r.auto?T.auto1:T.man}${r.owners?(RU?`, ${T.owners} ${r.owners}`:`, ${r.owners} ${r.owners>1?T.owners:"owner"}`):""}</div></div>
+  <div class="kv"><div><b>${eur(r.price)}</b>${eur(r.p48)} ${T.mo}</div></div>
+  <dl class="spec">${specs(r).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
   <div class="tags">${tags}</div>${T.good(r)?`<p class="why" style="color:var(--ok)">${esc(T.good(r))}</p>`:""}${nt.length?`<p class="con">${esc(nt.join(" · "))}</p>`:""}
   <a class="go" href="${esc(r.url)}" target="_blank" rel="noopener">${T.open}</a></article>`;
 }
