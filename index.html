@@ -130,7 +130,7 @@ const T=RU?{
  cols:["Машина","Год","Пробег","Цена","л.с.","КПП","Топливо","Владельцы","Круиз ACC","Камера","Город","Добавлено"],
  f:[["Адаптивный круиз","acc"],["Камера 360°","cam360"],["Камера","cam"],["Подогрев сидений","seatheat"],["CarPlay","carplay"],["LED","led"],["Удержание полосы","lane"],["Слепые зоны","bsm"],["Сервисная книжка","service"],["Гарантия","warrantyExists"]],
  good:r=>r.median&&r.price<0.95*r.median?`На ${Math.round(100-100*r.price/r.median)}% дешевле рынка`:"",
- notes:r=>[(r.km||0)>75000?"пробег выше обычного":"",!r.auto?"механическая коробка":"",(r.nrev||0)<10?"у продавца мало отзывов":""].filter(Boolean),
+ notes:r=>[(r.km||0)>75000?"пробег выше обычного":"",!r.auto?"механическая коробка":"",(r.nrev||0)<10&&r.seller!=="Autohero"?"у продавца мало отзывов":""].filter(Boolean),
  fuel:{Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"гибрид","Elektro/Diesel":"гибрид"}
 }:{
  h1:"Good used cars under €15,000",
@@ -142,7 +142,7 @@ const T=RU?{
  cols:["Car","Year","Km","Price","PS","Gearbox","Fuel","Owners","ACC","Camera","City","Added"],
  f:[["Adaptive cruise","acc"],["360° camera","cam360"],["Camera","cam"],["Heated seats","seatheat"],["CarPlay","carplay"],["LED","led"],["Lane assist","lane"],["Blind spot","bsm"],["Service book","service"],["Warranty","warrantyExists"]],
  good:r=>r.median&&r.price<0.95*r.median?`${Math.round(100-100*r.price/r.median)}% under market price`:"",
- notes:r=>[(r.km||0)>75000?"higher mileage":"",!r.auto?"manual gearbox":"",(r.nrev||0)<10?"seller has few reviews":""].filter(Boolean),
+ notes:r=>[(r.km||0)>75000?"higher mileage":"",!r.auto?"manual gearbox":"",(r.nrev||0)<10&&r.seller!=="Autohero"?"seller has few reviews":""].filter(Boolean),
  fuel:{}
 };
 const PICKS=["66ae06c9","1d7889e7","aff0a8e1","bde16917","74b3417b","4bab7d14","eb12219f","ae86b40f","55fdbcd3","2d3f1c9c"],PICKS2=["2779014c","b36a77f0","5da69029","f22431a3"];
@@ -213,7 +213,8 @@ function more(r,i,n){
   (window.KB||[]).forEach(k=>{if(k[0].test(key))warn.push(k[L])});
   if(r.auto)for(const k of (window.KB_GEAR||[])){if(k[0].test(key)){warn.push(k[L]);break}}
   if(r.median&&r.price<0.85*r.median)warn.push(RU?"Цена заметно ниже рынка — спросить у продавца, почему.":"Price is well under market, so ask the seller why.");
-  if((r.nrev||0)<10)warn.push(RU?"У продавца мало отзывов — проверить фирму (Impressum, адрес, телефон) и не платить задаток до осмотра.":"The seller has few reviews, so check the company (Impressum, address, landline) and pay no deposit before seeing the car.");
+  if((r.nrev||0)<10&&r.seller!=="Autohero")warn.push(RU?"У продавца мало отзывов — проверить фирму (Impressum, адрес, телефон) и не платить задаток до осмотра.":"The seller has few reviews, so check the company (Impressum, address, landline) and pay no deposit before seeing the car.");
+  if(r.seller==="Autohero")warn.push(RU?"Autohero: фиксированная цена без торга, гарантия 12 мес., возврат в течение 21 дня. Доставка 219–569 € или самовывоз со станции выдачи.":"Autohero: fixed price (no haggling), 12-month warranty, 21-day money-back. Delivery €219–569 or pickup at one of their stations.");
   if((r.km||0)>75000)warn.push(RU?"Пробег больше 75 000 км: проверить, что все ТО по пробегу сделаны.":"Over 75,000 km: check that all mileage-based services were done.");
   warn.push(RU?"Перед покупкой: попросить VIN и историю обслуживания, тест-драйв на холодную, независимая проверка (TÜV/DEKRA/ADAC).":"Before buying: ask for the VIN and service records, test drive from cold, and get an independent check (TÜV/DEKRA/ADAC).");
   const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join("");
@@ -223,7 +224,7 @@ function card(r,i){
   const tags=T.f.filter(([n,k])=>k==="cam"?r.cam&&!r.cam360:k==="warrantyExists"?(r.warrantyExists||r.garantieText):r[k]).map(([n])=>`<span class="tag y">${n}</span>`).join("");
   const nt=T.notes(r);
   return `<article class="card"><span class="n">#${i+1}</span><h3>${esc(r.make)} ${esc(r.model)} ${esc(r.year)}</h3>
-  <div class="sub">${esc(r.trim)}<br>${esc(r.city)}${r.stars?` · ${r.stars}★ (${r.nrev})`:""}</div>
+  <div class="sub">${esc(r.trim)}<br>${r.seller==="Autohero"?"Autohero · ":""}${esc(r.city)}${r.stars?` · ${r.stars}★ (${r.nrev})`:""}</div>
   <div class="kv"><div><b>${eur(r.price)}</b>${eur(r.p48)} ${T.mo}</div></div>
   <dl class="spec">${specs(r).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
   <div class="tags">${tags}</div>${T.good(r)?`<p class="why" style="color:var(--ok)">${esc(T.good(r))}</p>`:""}${nt.length?`<p class="con">${esc(nt.join(" · "))}</p>`:""}
