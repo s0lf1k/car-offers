@@ -84,7 +84,7 @@ window.KB_GEAR=[
 // Re-computes the ranking score split into groups (mirrors enrich_fn.final_score).
 window.PARTS=function(r){
   const b=x=>x?1:0, P={};
-  P.model=r.app||0;
+  P.model=r.app?50+0.8*(r.app-50):0;
   P.size={"Compact":5,"Mid-size":4,"Large":3,"Small":0}[r.size]??-2;
   P.gear=r.auto?4:0;
   P.equip=(r.acc?4:0)+(r.cam360?4:r.cam?2:0)+b(r.pdc)+b(r.seatheat)+b(["Vollleder","Teilleder","Alcantara"].includes(r.upholstery))+b(r.carplay)+b(r.led)+b(r.lane)+b(r.bsm);
