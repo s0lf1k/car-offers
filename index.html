@@ -93,7 +93,15 @@ window.PARTS=function(r){
   P.price=(r.median?Math.max(-6,Math.min(6,(r.median-r.price)/500)):0)-(r.price>15000?2+(r.price-15000)/250:0);
   P.age=-0.3*Math.max(0,2020-(r.year||2020));
   P.km=-(r.km||0)/25000-((r.km||0)>75000?2:0);
-  P.place=b(r.ch)+(((r.dist??999)<=350)?0:-4);
+  P.place=b(r.ch)+(((r.dist||999)<=350)?0:-4); // same as Python: dist 0 (Autohero, unknown) counts as far
+  // added 12 Dec: remaining factory warranty, no service book, unrated dealer
+  const W={kia:[7,150000],mg:[7,150000],hyundai:[5,0],mitsubishi:[5,100000],ssangyong:[5,0],kgm:[5,0],toyota:[3,100000],lexus:[3,100000],subaru:[3,100000]};
+  const [wy,wk]=W[(r.make||"").toLowerCase()]||[2,0], m=String(r.reg||"").match(/(\d{1,2})[-\/.](\d{4})/), now=new Date();
+  const ry=m?+m[2]:(r.year||now.getFullYear()), rm=m?+m[1]:6;
+  const wl=(wk&&(r.km||0)>=wk)?0:Math.max(0,Math.round(((ry+wy)+(rm-1)/12-(now.getFullYear()+now.getMonth()/12))*10)/10);
+  P.history+=Math.min(5,wl)-(r.service===false?1:0);
+  P.seller+=(r.dealer&&r.seller!=="Autohero"&&(!r.stars||(r.nrev||0)<3))?-2:0;
+  P.risk=r.riskAdj||0; // hybrid battery age, defects named in the ad
   return P;
 };
 </script>
@@ -130,7 +138,7 @@ const T=RU?{
  cols:["Машина","Год","Пробег","Цена","л.с.","КПП","Топливо","Владельцы","Круиз ACC","Камера","Город","Добавлено"],
  f:[["Адаптивный круиз","acc"],["Камера 360°","cam360"],["Камера","cam"],["Подогрев сидений","seatheat"],["CarPlay","carplay"],["LED","led"],["Удержание полосы","lane"],["Слепые зоны","bsm"],["Сервисная книжка","service"],["Гарантия","warrantyExists"]],
  good:r=>r.median&&r.price<0.95*r.median?`На ${Math.round(100-100*r.price/r.median)}% дешевле рынка`:"",
- notes:r=>[(r.km||0)>75000?"пробег выше обычного":"",!r.auto?"механическая коробка":"",(r.nrev||0)<10&&r.seller!=="Autohero"?"у продавца мало отзывов":""].filter(Boolean),
+ notes:r=>[dos(r)>=30?`в продаже ${dos(r)} дн.`:"",r.reposted?"объявление перевыставлено":"",(r.km||0)>75000?"пробег выше обычного":"",!r.auto?"механическая коробка":"",(r.nrev||0)<10&&r.seller!=="Autohero"?"у продавца мало отзывов":""].filter(Boolean),
  fuel:{Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"гибрид","Elektro/Diesel":"гибрид"}
 }:{
  h1:"Good used cars under €15,000",
@@ -142,7 +150,7 @@ const T=RU?{
  cols:["Car","Year","Km","Price","PS","Gearbox","Fuel","Owners","ACC","Camera","City","Added"],
  f:[["Adaptive cruise","acc"],["360° camera","cam360"],["Camera","cam"],["Heated seats","seatheat"],["CarPlay","carplay"],["LED","led"],["Lane assist","lane"],["Blind spot","bsm"],["Service book","service"],["Warranty","warrantyExists"]],
  good:r=>r.median&&r.price<0.95*r.median?`${Math.round(100-100*r.price/r.median)}% under market price`:"",
- notes:r=>[(r.km||0)>75000?"higher mileage":"",!r.auto?"manual gearbox":"",(r.nrev||0)<10&&r.seller!=="Autohero"?"seller has few reviews":""].filter(Boolean),
+ notes:r=>[dos(r)>=30?`on sale ${dos(r)} days`:"",r.reposted?"ad was re-posted":"",(r.km||0)>75000?"higher mileage":"",!r.auto?"manual gearbox":"",(r.nrev||0)<10&&r.seller!=="Autohero"?"seller has few reviews":""].filter(Boolean),
  fuel:{}
 };
 const PICKS=["66ae06c9","1d7889e7","aff0a8e1","bde16917","74b3417b","4bab7d14","eb12219f","ae86b40f","55fdbcd3","2d3f1c9c"],PICKS2=["2779014c","b36a77f0","5da69029","f22431a3"];
@@ -151,7 +159,9 @@ const km=v=>v==null?"":Math.round(v).toLocaleString("de-DE")+" km";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 let rows=[],TOP=[];
-const live=r=>r.online!==false&&(!(r.flags||[]).length||[...PICKS,...PICKS2].some(k=>r.id.includes(k)));
+const stale=r=>r.source==="mobile.de"&&(Date.now()-Date.parse(r.checked||r.added||"2000-01-01"))/864e5>3;
+const dos=r=>r.since?Math.round((Date.now()-Date.parse(r.since))/864e5):null;
+const live=r=>r.online!==false&&!stale(r)&&(!(r.flags||[]).length||[...PICKS,...PICKS2].some(k=>r.id.includes(k)));
 function computeTop(){
   const R=id=>rows.find(x=>x.id.includes(id));
   const base=PICKS.map(R).filter(r=>r&&r.online!==false);
@@ -167,8 +177,8 @@ const D=RU?{fuel:{Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"
  "SUV/Geländewagen/Pickup":"SUV",Kleinwagen:"small car","Coupé":"coupé",Cabrio:"convertible"},seat:{Stoff:"cloth",Vollleder:"leather","Teilleder":"part leather",Alcantara:"Alcantara",Velours:"velour",Sonstige:"other"},
  k:["First registered","Mileage","Power","Gearbox","Fuel","Body","Owners","Accident-free","Inspection until","Seats"],yes:"yes"};
 const specs=r=>[[r.reg],[km(r.km)],[r.ps?`${r.ps} ${RU?"л.с.":"PS"}`:""],[r.auto?T.auto1:T.man],[D.fuel[r.fuel]||r.fuel],[D.body[r.body]||r.body],[r.owners],[r.accidentFree?D.yes:""],[r.hu],[D.seat[r.upholstery]||r.upholstery]].map((v,i)=>[D.k[i],v[0]]).filter(x=>x[1]!=null&&x[1]!=="");
-const GL=RU?{model:"Рейтинг модели",size:"Класс/размер",gear:"Коробка",equip:"Оснащение",history:"История и гарантия",seller:"Продавец",price:"Цена к рынку",km:"Пробег",age:"Возраст",place:"Расположение/бренд"}
- :{model:"Model rating",size:"Size class",gear:"Gearbox",equip:"Equipment",history:"History & warranty",seller:"Seller",price:"Price vs market",km:"Mileage",age:"Age",place:"Location/brand"};
+const GL=RU?{model:"Рейтинг модели",risk:"Риски (гибрид, дефекты)",size:"Класс/размер",gear:"Коробка",equip:"Оснащение",history:"История и гарантия",seller:"Продавец",price:"Цена к рынку",km:"Пробег",age:"Возраст",place:"Расположение/бренд"}
+ :{model:"Model rating",risk:"Risks (hybrid, defects)",size:"Size class",gear:"Gearbox",equip:"Equipment",history:"History & warranty",seller:"Seller",price:"Price vs market",km:"Mileage",age:"Age",place:"Location/brand"};
 const f1=x=>(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(1);
 const nm=r=>`${r.make} ${r.model} ${r.year}`;
 function diffTxt(a,b){ // what a gains/loses vs b
@@ -210,6 +220,8 @@ function more(r,i,n){
     if(r.stars>=4.5&&(r.nrev||0)>=30)why.push(`Well-reviewed seller: ${r.stars}★ from ${r.nrev} reviews.`);
     if(r.warrantyExists||r.garantieText)why.push("Comes with a seller warranty.");
   }
+  (r.notes||[]).forEach(x=>warn.push(x));
+  if(dos(r)!=null)warn.push(RU?`В продаже с ${r.since} (${dos(r)} дн.)${r.reposted?", объявление перевыставлялось":""}.`:`On sale since ${r.since} (${dos(r)} days)${r.reposted?", the ad was re-posted":""}.`);
   (window.KB||[]).forEach(k=>{if(k[0].test(key))warn.push(k[L])});
   if(r.auto)for(const k of (window.KB_GEAR||[])){if(k[0].test(key)){warn.push(k[L]);break}}
   if(r.median&&r.price<0.85*r.median)warn.push(RU?"Цена заметно ниже рынка — спросить у продавца, почему.":"Price is well under market, so ask the seller why.");
@@ -224,7 +236,7 @@ function card(r,i){
   const tags=T.f.filter(([n,k])=>k==="cam"?r.cam&&!r.cam360:k==="warrantyExists"?(r.warrantyExists||r.garantieText):r[k]).map(([n])=>`<span class="tag y">${n}</span>`).join("");
   const nt=T.notes(r);
   return `<article class="card"><span class="n">#${i+1}</span><h3>${esc(r.make)} ${esc(r.model)} ${esc(r.year)}</h3>
-  <div class="sub">${esc(r.trim)}<br>${r.seller==="Autohero"?"Autohero · ":""}${esc(r.city)}${r.stars?` · ${r.stars}★ (${r.nrev})`:""}</div>
+  <div class="sub">${esc(r.trim)}<br>${r.seller==="Autohero"?"Autohero · ":""}${esc(r.city)}${r.stars?` · ${r.stars}★ (${r.nrev})`:""}${dos(r)!=null?` · ${RU?"в продаже":"on sale"} ${dos(r)} ${RU?"дн.":"days"}`:""}</div>
   <div class="kv"><div><b>${eur(r.price)}</b>${eur(r.p48)} ${T.mo}</div></div>
   <dl class="spec">${specs(r).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
   <div class="tags">${tags}</div>${T.good(r)?`<p class="why" style="color:var(--ok)">${esc(T.good(r))}</p>`:""}${nt.length?`<p class="con">${esc(nt.join(" · "))}</p>`:""}
