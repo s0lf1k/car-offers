@@ -90,7 +90,8 @@ window.PARTS=function(r){
   P.equip=(r.acc?4:0)+(r.cam360?4:r.cam?2:0)+b(r.pdc)+b(r.seatheat)+b(["Vollleder","Teilleder","Alcantara"].includes(r.upholstery))+b(r.carplay)+b(r.led)+b(r.lane)+b(r.bsm);
   P.history=(r.service?2:0)+b((r.owners||9)<=2)+((r.warrantyExists||r.garantieText)?2:0);
   P.seller=(r.stars&&(r.nrev||0)>=10)?(r.stars-4)*3:0;
-  P.price=(r.median?Math.max(-6,Math.min(6,(r.median-r.price)/500)):0)-(r.price>15000?2+(r.price-15000)/250:0);
+  P.price=(r.median?Math.max(-6,Math.min(6,(r.median-r.price)/500)):0)-Math.max(0,r.price-15000)/500;
+  P.power=Math.max(0,Math.min(4,((r.ps||0)-110)/20)); // +1 per 20 PS above 110, up to +4
   P.age=-0.3*Math.max(0,2020-(r.year||2020));
   P.km=-(r.km||0)/25000-((r.km||0)>75000?2:0);
   P.place=b(r.ch)+(((r.dist||999)<=350)?0:-4); // same as Python: dist 0 (Autohero, unknown) counts as far
@@ -129,8 +130,8 @@ window.PARTS=function(r){
 {
 const RU=document.documentElement.lang==="ru";
 const T=RU?{
- h1:"Хорошие подержанные машины до 15 000 €",
- lede:d=>`Отобраны из объявлений AutoScout24, mobile.de и Autohero по всей Германии: автомат в приоритете, пробег до ~75 000 км, без аварий. Список обновляется каждый день, последнее обновление: ${d}.`,
+ h1:"Хорошие подержанные машины до 17 000 €",
+ lede:d=>`Отобраны из объявлений AutoScout24, mobile.de и Autohero по всей Германии: все с адаптивным круиз-контролем (ACC), автомат в приоритете, пробег до ~75 000 км, без аварий. Список обновляется каждый день, последнее обновление: ${d}.`,
  toph:"Десять лучших",allh:n=>`Все проверенные предложения (${n})`,q:"Поиск, например golf",auto:"Только автомат",
  foot:"Нажмите на заголовок колонки, чтобы отсортировать. ✓ — указано в объявлении.",
  open:"Открыть объявление →",auto1:"автомат",man:"механика",owners:"владельцев:",mo:"/мес*",
@@ -141,8 +142,8 @@ const T=RU?{
  notes:r=>[dos(r)>=30?`в продаже ${dos(r)} дн.`:"",r.reposted?"объявление перевыставлено":"",(r.km||0)>75000?"пробег выше обычного":"",!r.auto?"механическая коробка":"",(r.nrev||0)<10&&r.seller!=="Autohero"?"у продавца мало отзывов":""].filter(Boolean),
  fuel:{Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"гибрид","Elektro/Diesel":"гибрид"}
 }:{
- h1:"Good used cars under €15,000",
- lede:d=>`Picked from AutoScout24, mobile.de and Autohero listings across Germany: automatics first, up to about 75,000 km, no accident damage. The list refreshes every day, last update: ${d}.`,
+ h1:"Good used cars under €17,000",
+ lede:d=>`Picked from AutoScout24, mobile.de and Autohero listings across Germany: all with adaptive cruise control (ACC), automatics first, up to about 75,000 km, no accident damage. The list refreshes every day, last update: ${d}.`,
  toph:"Top ten",allh:n=>`All checked offers (${n})`,q:"Search, e.g. golf",auto:"Automatic only",
  foot:"Click a column to sort. ✓ = listed in the ad.",
  open:"Open the listing →",auto1:"automatic",man:"manual",owners:"owners",mo:"/mo*",
@@ -153,7 +154,6 @@ const T=RU?{
  notes:r=>[dos(r)>=30?`on sale ${dos(r)} days`:"",r.reposted?"ad was re-posted":"",(r.km||0)>75000?"higher mileage":"",!r.auto?"manual gearbox":"",(r.nrev||0)<10&&r.seller!=="Autohero"?"seller has few reviews":""].filter(Boolean),
  fuel:{}
 };
-const PICKS=["66ae06c9","1d7889e7","aff0a8e1","bde16917","74b3417b","4bab7d14","eb12219f","ae86b40f","55fdbcd3","2d3f1c9c"],PICKS2=["2779014c","b36a77f0","5da69029","f22431a3"];
 const eur=v=>v==null?"":"€"+Math.round(v).toLocaleString("de-DE");
 const km=v=>v==null?"":Math.round(v).toLocaleString("de-DE")+" km";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -161,15 +161,12 @@ const $=id=>document.getElementById(id);
 let rows=[],TOP=[];
 const stale=r=>r.source==="mobile.de"&&(Date.now()-Date.parse(r.checked||r.added||"2000-01-01"))/864e5>3;
 const dos=r=>r.since?Math.round((Date.now()-Date.parse(r.since))/864e5):null;
-const live=r=>r.online!==false&&!stale(r)&&(!(r.flags||[]).length||[...PICKS,...PICKS2].some(k=>r.id.includes(k)));
+const live=r=>r.online!==false&&!stale(r)&&r.acc&&!(r.flags||[]).length; // ACC is a must
 function computeTop(){
-  const R=id=>rows.find(x=>x.id.includes(id));
-  const base=PICKS.map(R).filter(r=>r&&r.online!==false);
-  const minFs=Math.min(...base.map(r=>r.fs||0));
-  const known=[...PICKS,...PICKS2];
-  const vetted=PICKS2.map(R).filter(r=>r&&r.online!==false&&(r.fs||0)>minFs);
-  const fresh=rows.filter(r=>r.added&&live(r)&&(r.fs||0)>minFs+((r.bend||[]).length?2:0)&&!known.some(k=>r.id.includes(k)));
-  TOP=[...base,...vetted,...fresh].sort((a,b)=>(b.fs||0)-(a.fs||0)).slice(0,10);
+  // Cars over the usual km or distance need 2 points more than the tenth-best car within the limits.
+  const all=rows.filter(live).sort((a,b)=>(b.fs||0)-(a.fs||0)), bent=r=>(r.bend||[]).length>0;
+  const tenth=all.filter(r=>!bent(r))[9], min=tenth?tenth.fs+2:-Infinity;
+  TOP=all.filter(r=>!bent(r)||r.fs>min).slice(0,10);
 }
 const D=RU?{fuel:{Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"гибрид (плагин)"},body:{Limousine:"седан/хэтчбек",Kombi:"универсал","SUV/Geländewagen/Pickup":"кроссовер",Kleinwagen:"малый класс","Coupé":"купе",Cabrio:"кабриолет"},seat:{Stoff:"ткань",Vollleder:"кожа","Teilleder":"частично кожа",Alcantara:"алькантара",Velours:"велюр",Sonstige:"другое"},
  k:["Регистрация","Пробег","Мощность","КПП","Топливо","Кузов","Владельцы","Без аварий","Техосмотр до","Салон"],yes:"да"}
@@ -177,8 +174,8 @@ const D=RU?{fuel:{Benzin:"бензин",Diesel:"дизель","Elektro/Benzin":"
  "SUV/Geländewagen/Pickup":"SUV",Kleinwagen:"small car","Coupé":"coupé",Cabrio:"convertible"},seat:{Stoff:"cloth",Vollleder:"leather","Teilleder":"part leather",Alcantara:"Alcantara",Velours:"velour",Sonstige:"other"},
  k:["First registered","Mileage","Power","Gearbox","Fuel","Body","Owners","Accident-free","Inspection until","Seats"],yes:"yes"};
 const specs=r=>[[r.reg],[km(r.km)],[r.ps?`${r.ps} ${RU?"л.с.":"PS"}`:""],[r.auto?T.auto1:T.man],[D.fuel[r.fuel]||r.fuel],[D.body[r.body]||r.body],[r.owners],[r.accidentFree?D.yes:""],[r.hu],[D.seat[r.upholstery]||r.upholstery]].map((v,i)=>[D.k[i],v[0]]).filter(x=>x[1]!=null&&x[1]!=="");
-const GL=RU?{model:"Рейтинг модели",risk:"Риски (гибрид, дефекты)",size:"Класс/размер",gear:"Коробка",equip:"Оснащение",history:"История и гарантия",seller:"Продавец",price:"Цена к рынку",km:"Пробег",age:"Возраст",place:"Расположение/бренд"}
- :{model:"Model rating",risk:"Risks (hybrid, defects)",size:"Size class",gear:"Gearbox",equip:"Equipment",history:"History & warranty",seller:"Seller",price:"Price vs market",km:"Mileage",age:"Age",place:"Location/brand"};
+const GL=RU?{model:"Рейтинг модели",risk:"Риски (гибрид, дефекты)",size:"Класс/размер",gear:"Коробка",power:"Мощность двигателя",equip:"Оснащение",history:"История и гарантия",seller:"Продавец",price:"Цена к рынку",km:"Пробег",age:"Возраст",place:"Расположение/бренд"}
+ :{model:"Model rating",risk:"Risks (hybrid, defects)",size:"Size class",gear:"Gearbox",power:"Engine power",equip:"Equipment",history:"History & warranty",seller:"Seller",price:"Price vs market",km:"Mileage",age:"Age",place:"Location/brand"};
 const f1=x=>(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(1);
 const nm=r=>`${r.make} ${r.model} ${r.year}`;
 function diffTxt(a,b){ // what a gains/loses vs b
